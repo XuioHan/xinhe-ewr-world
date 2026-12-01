@@ -1,0 +1,16 @@
+{
+  "task_id": "push_01",
+  "template": "push",
+  "ewr_hash": "e46915789599866c9cc87652836976c0df603ffc9bbfdb7b6af0a5229f622207",
+  "rounds_used": 1,
+  "repaired": false,
+  "saved_at": "2026-12-01T03:36:07.364629+00:00",
+  "metrics": {
+    "initial_max_penetration": 0.0,
+    "replay_max_qpos_diff": 0.0,
+    "replay_max_qvel_diff": 0.0,
+    "random_success_rate": 0.0,
+    "expert_success_rate": 1.0,
+    "expert_mean_steps": 17.0
+  }
+}

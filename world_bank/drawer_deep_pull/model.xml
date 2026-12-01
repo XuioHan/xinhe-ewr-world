@@ -1,0 +1,52 @@
+<mujoco model="drawer_deep_pull">
+  <compiler angle="radian" coordinate="local" />
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="implicitfast" cone="elliptic" impratio="10" iterations="50" noslip_iterations="3" />
+  <visual>
+    <global offwidth="640" offheight="480" />
+  </visual>
+  <asset>
+    <texture name="grid_tex" type="2d" builtin="checker" rgb1="0.82 0.80 0.76" rgb2="0.74 0.72 0.68" width="256" height="256" />
+    <material name="table_mat" texture="grid_tex" texrepeat="6 6" reflectance="0.05" />
+  </asset>
+  <worldbody>
+    <light pos="0.2 -0.4 1.2" dir="-0.15 0.3 -1.0" diffuse="0.85 0.85 0.85" />
+    <geom name="table" type="box" pos="0 0 -0.04" size="0.45 0.45 0.04" friction="0.6 0.005 0.0001" condim="4" material="table_mat" rgba="0.76 0.7 0.6 1" />
+    <body name="fixture_deep_drawer_cabinet" pos="0.06 0.19 0.055">
+      <geom name="deep_drawer_cab_bottom" type="box" pos="0 0 -0.05" size="0.12 0.11 0.005" friction="0.4 0.005 0.0001" rgba="0.52 0.36 0.22 1" />
+      <geom name="deep_drawer_cab_top" type="box" pos="0 0 0.05" size="0.12 0.11 0.005" friction="0.4 0.005 0.0001" rgba="0.52 0.36 0.22 1" />
+      <geom name="deep_drawer_cab_left" type="box" pos="-0.115 0 0" size="0.005 0.11 0.055" friction="0.4 0.005 0.0001" rgba="0.52 0.36 0.22 1" />
+      <geom name="deep_drawer_cab_right" type="box" pos="0.115 0 0" size="0.005 0.11 0.055" friction="0.4 0.005 0.0001" rgba="0.52 0.36 0.22 1" />
+      <geom name="deep_drawer_cab_back" type="box" pos="0 0.105 0" size="0.11 0.005 0.055" friction="0.4 0.005 0.0001" rgba="0.52 0.36 0.22 1" />
+      <body name="fixture_deep_drawer_tray" pos="0 0 0">
+        <joint name="joint_deep_drawer" type="slide" axis="0 -1 0" range="0 0.22" damping="3.5" armature="0.05" />
+        <geom name="deep_drawer_tray_bottom" type="box" pos="0 0 -0.036" size="0.106 0.096 0.005" mass="0.3825" friction="0.4 0.005 0.0001" rgba="0.65 0.45 0.28 1" />
+        <geom name="deep_drawer_tray_front" type="box" pos="0 -0.091 0" size="0.106 0.005 0.041" mass="0.2975" friction="0.4 0.005 0.0001" rgba="0.65 0.45 0.28 1" />
+        <geom name="deep_drawer_handle_stem" type="box" pos="0 -0.112 0" size="0.008 0.016 0.012" mass="0.085" friction="1.5 0.01 0.001" condim="4" rgba="0.85 0.72 0.25 1" />
+        <geom name="deep_drawer_handle_knob" type="box" pos="0 -0.138 0" size="0.018 0.010 0.020" mass="0.085" friction="1.5 0.01 0.001" condim="4" rgba="0.90 0.76 0.28 1" />
+        <site name="site_deep_drawer_handle" pos="0 -0.112 0" size="0.005" rgba="1 0 0 1" />
+      </body>
+    </body>
+    <body name="ee_base" pos="0 0 0">
+      <joint name="ee_x" type="slide" axis="1 0 0" range="-0.3 0.3" damping="4.0" armature="0.05" />
+      <joint name="ee_y" type="slide" axis="0 1 0" range="-0.3 0.3" damping="4.0" armature="0.05" />
+      <joint name="ee_z" type="slide" axis="0 0 1" range="0.012 0.3" damping="4.0" armature="0.05" />
+      <site name="ee_site" pos="0 0 0" size="0.005" rgba="0.1 0.9 0.2 1" />
+      <geom name="gripper_palm" type="box" pos="0 0 0.032" size="0.048 0.014 0.008" mass="0.3" contype="0" conaffinity="0" rgba="0.28 0.30 0.34 1" />
+      <body name="finger_l" pos="0 0 0">
+        <joint name="finger_l_joint" type="slide" axis="-1 0 0" range="0.002 0.05" damping="2.0" armature="0.02" />
+        <geom name="finger_l_pad" type="box" pos="-0.008 0 0" size="0.008 0.014 0.018" mass="0.1" friction="1.8 0.02 0.002" condim="4" solref="0.004 1" solimp="0.95 0.99 0.001" rgba="0.18 0.20 0.24 1" />
+      </body>
+      <body name="finger_r" pos="0 0 0">
+        <joint name="finger_r_joint" type="slide" axis="1 0 0" range="0.002 0.05" damping="2.0" armature="0.02" />
+        <geom name="finger_r_pad" type="box" pos="0.008 0 0" size="0.008 0.014 0.018" mass="0.1" friction="1.8 0.02 0.002" condim="4" solref="0.004 1" solimp="0.95 0.99 0.001" rgba="0.18 0.20 0.24 1" />
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <position name="act_ee_x" joint="ee_x" kp="300" kv="35" forcerange="-120 120" ctrlrange="-0.3 0.3" />
+    <position name="act_ee_y" joint="ee_y" kp="300" kv="35" forcerange="-120 120" ctrlrange="-0.3 0.3" />
+    <position name="act_ee_z" joint="ee_z" kp="300" kv="35" forcerange="-120 120" ctrlrange="0.012 0.3" />
+    <position name="act_finger_l" joint="finger_l_joint" kp="250" kv="25" forcerange="-60 60" ctrlrange="0.002 0.05" />
+    <position name="act_finger_r" joint="finger_r_joint" kp="250" kv="25" forcerange="-60 60" ctrlrange="0.002 0.05" />
+  </actuator>
+</mujoco>

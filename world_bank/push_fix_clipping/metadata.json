@@ -1,0 +1,16 @@
+{
+  "task_id": "push_fix_clipping",
+  "template": "push",
+  "ewr_hash": "722b79f50316912e85fb419628f5997530273de3ce06238a09293e3d1b0dcf70",
+  "rounds_used": 2,
+  "repaired": true,
+  "saved_at": "2026-12-01T03:36:16.873841+00:00",
+  "metrics": {
+    "initial_max_penetration": 0.0,
+    "replay_max_qpos_diff": 0.0,
+    "replay_max_qvel_diff": 0.0,
+    "random_success_rate": 0.0,
+    "expert_success_rate": 1.0,
+    "expert_mean_steps": 17.0
+  }
+}

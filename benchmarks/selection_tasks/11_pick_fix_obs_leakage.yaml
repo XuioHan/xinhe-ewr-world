@@ -1,0 +1,14 @@
+task_id: pick_fix_obs_leakage
+template: pick_place
+category: fix_obs_leakage
+split: selection
+description: "Grasp cube_leak and place it at (0.10, -0.05, 0.022). Deliberate fault: observation.fields contains forbidden leakage field 'is_success'."
+target_entity: cube_leak
+init_pos: [-0.08, 0.02, 0.022]
+goal_pos: [0.10, -0.05, 0.022]
+goal_tolerance: 0.035
+max_steps: 160
+workspace_min: [-0.30, -0.30, 0.012]
+workspace_max: [0.30, 0.30, 0.30]
+object_size: [0.022, 0.022, 0.022]
+fault_hint: "Remove forbidden leakage fields ('is_success', 'object_id', 'world_template_id') from observation.fields."

@@ -1,0 +1,211 @@
+{
+  "entities": {
+    "table": {
+      "name": "table",
+      "size": [
+        0.45,
+        0.45,
+        0.04
+      ],
+      "top_z": 0.0,
+      "friction": [
+        0.6,
+        0.005,
+        0.0001
+      ],
+      "rgba": [
+        0.76,
+        0.7,
+        0.6,
+        1.0
+      ]
+    },
+    "agent": {
+      "name": "agent",
+      "kind": "cartesian_gripper",
+      "init_pos": [
+        -0.14,
+        -0.08,
+        0.12
+      ],
+      "init_gripper": 0.045,
+      "workspace_min": [
+        -0.3,
+        -0.3,
+        0.012
+      ],
+      "workspace_max": [
+        0.3,
+        0.3,
+        0.3
+      ],
+      "max_step_delta": 0.022
+    },
+    "objects": [
+      {
+        "name": "tray_pad",
+        "shape": "box",
+        "size": [
+          0.055,
+          0.055,
+          0.012
+        ],
+        "mass": 0.3,
+        "friction": [
+          0.4,
+          0.005,
+          0.0001
+        ],
+        "init_pos": [
+          -0.02,
+          0.0,
+          0.012
+        ],
+        "init_quat": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "movable": true,
+        "rgba": [
+          0.45,
+          0.5,
+          0.58,
+          1.0
+        ]
+      },
+      {
+        "name": "cube_top",
+        "shape": "box",
+        "size": [
+          0.02,
+          0.02,
+          0.02
+        ],
+        "mass": 0.2,
+        "friction": [
+          1.2,
+          0.01,
+          0.001
+        ],
+        "init_pos": [
+          -0.12,
+          -0.08,
+          0.02
+        ],
+        "init_quat": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "movable": true,
+        "rgba": [
+          0.88,
+          0.46,
+          0.18,
+          1.0
+        ]
+      }
+    ],
+    "fixtures": []
+  },
+  "relations": [
+    {
+      "subject": "tray_pad",
+      "predicate": "on",
+      "object": "table",
+      "min_clearance": 0.0
+    },
+    {
+      "subject": "cube_top",
+      "predicate": "on",
+      "object": "table",
+      "min_clearance": 0.0
+    }
+  ],
+  "dynamics": {
+    "timestep": 0.002,
+    "frame_skip": 10,
+    "gravity": [
+      0.0,
+      0.0,
+      -9.81
+    ],
+    "integrator": "implicitfast",
+    "solver_iterations": 50,
+    "contact_damping_ratio": 1.0
+  },
+  "task": {
+    "task_id": "hidden_push_then_place",
+    "template": "composite",
+    "description": "Hidden composite task: push tray_pad to (0.12, 0.0, 0.012), then pick cube_top and place it on top of tray_pad at (0.12, 0.0, 0.044).",
+    "target_entity": "cube_top",
+    "goal_pos": [
+      0.12,
+      0.0,
+      0.044
+    ],
+    "goal_joint_pos": null,
+    "goal_tolerance": 0.04,
+    "max_steps": 280,
+    "reward_type": "dense",
+    "success_bonus": 10.0,
+    "stages": [
+      {
+        "stage_id": "push_tray",
+        "action_type": "push",
+        "target_entity": "tray_pad",
+        "goal_pos": [
+          0.12,
+          0.0,
+          0.012
+        ],
+        "goal_joint_pos": null,
+        "goal_direction": "abs",
+        "goal_tolerance": 0.035,
+        "description": "Push tray_pad to (0.12, 0.0, 0.012)."
+      },
+      {
+        "stage_id": "place_on_tray",
+        "action_type": "pick_place",
+        "target_entity": "cube_top",
+        "goal_pos": [
+          0.12,
+          0.0,
+          0.044
+        ],
+        "goal_joint_pos": null,
+        "goal_direction": "abs",
+        "goal_tolerance": 0.04,
+        "description": "Pick cube_top and place it onto tray_pad at (0.12, 0.0, 0.044)."
+      }
+    ]
+  },
+  "observation": {
+    "fields": [
+      "ee_pos",
+      "ee_vel",
+      "gripper_width",
+      "target_pos",
+      "target_vel",
+      "goal_delta",
+      "joint_pos",
+      "task_phase"
+    ],
+    "include_images": false
+  },
+  "randomization": {
+    "object_pos_noise_xy": 0.0,
+    "goal_pos_noise_xy": 0.0,
+    "mass_scale_range": [
+      0.95,
+      1.05
+    ],
+    "friction_scale_range": [
+      0.95,
+      1.05
+    ]
+  }
+}

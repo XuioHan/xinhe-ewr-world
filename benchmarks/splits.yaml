@@ -1,0 +1,52 @@
+# Benchmark split manifest (aligned with Pipeline Section 3.1 & TEAM_PLAN_2P.md)
+smoke:
+  dir: benchmarks/tasks
+  task_ids:
+    - push_01
+    - pick_place_01
+    - drawer_01
+    - push_fix_clipping
+    - push_fix_unreachable
+
+selection_dev:
+  dir: benchmarks/selection_tasks
+  task_ids:
+    - push_01
+    - push_heavy_offset
+    - pick_place_01
+    - pick_place_elevated
+    - drawer_01
+    - drawer_deep_pull
+    - push_fix_clipping
+    - push_fix_unreachable
+    - pick_fix_invalid_physics
+    - drawer_fix_handle_out
+    - pick_fix_obs_leakage
+    - push_fix_trivial_goal
+    - push_two_waypoints
+    - pick_place_two_blocks
+    - drawer_open_and_close
+
+regression:
+  dir: benchmarks/selection_tasks
+  task_ids:
+    - push_01
+    - pick_place_01
+    - drawer_01
+    - push_fix_clipping
+    - push_fix_unreachable
+
+hidden:
+  dir: benchmarks/hidden_tasks
+  locked: true
+  task_ids:
+    - hidden_drawer_then_place
+    - hidden_clear_then_drawer
+    - hidden_push_then_place
+
+hard:
+  dir: benchmarks/hard_tasks
+  task_ids:
+    - pick_over_barrier
+    - stack_two_cubes
+    - push_around_barrier

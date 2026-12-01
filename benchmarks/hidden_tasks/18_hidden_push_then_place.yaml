@@ -1,0 +1,34 @@
+task_id: hidden_push_then_place
+template: composite
+category: composite
+split: hidden
+description: "Hidden composite task: push tray_pad to (0.12, 0.0, 0.012), then pick cube_top and place it on top of tray_pad at (0.12, 0.0, 0.044)."
+target_entity: cube_top
+init_pos: [-0.12, -0.08, 0.020]
+goal_pos: [0.12, 0.0, 0.044]
+goal_tolerance: 0.040
+max_steps: 280
+workspace_min: [-0.30, -0.30, 0.012]
+workspace_max: [0.30, 0.30, 0.30]
+object_size: [0.020, 0.020, 0.020]
+extra_objects:
+  - name: tray_pad
+    shape: box
+    size: [0.055, 0.055, 0.012]
+    mass: 0.30
+    friction: [0.40, 0.005, 0.0001]
+    init_pos: [-0.02, 0.0, 0.012]
+    rgba: [0.45, 0.50, 0.58, 1.0]
+stages:
+  - stage_id: push_tray
+    action_type: push
+    target_entity: tray_pad
+    goal_pos: [0.12, 0.0, 0.012]
+    goal_tolerance: 0.035
+    description: "Push tray_pad to (0.12, 0.0, 0.012)."
+  - stage_id: place_on_tray
+    action_type: pick_place
+    target_entity: cube_top
+    goal_pos: [0.12, 0.0, 0.044]
+    goal_tolerance: 0.040
+    description: "Pick cube_top and place it onto tray_pad at (0.12, 0.0, 0.044)."

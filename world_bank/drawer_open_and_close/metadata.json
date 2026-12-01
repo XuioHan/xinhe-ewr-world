@@ -1,0 +1,16 @@
+{
+  "task_id": "drawer_open_and_close",
+  "template": "drawer",
+  "ewr_hash": "b08d17bbc84189bfb8390990418ca8381367fae5b0f9adb1a7b8e32a5e2cbd7a",
+  "rounds_used": 1,
+  "repaired": false,
+  "saved_at": "2026-12-01T03:36:34.019862+00:00",
+  "metrics": {
+    "initial_max_penetration": 0.0,
+    "replay_max_qpos_diff": 0.0,
+    "replay_max_qvel_diff": 0.0,
+    "random_success_rate": 0.0,
+    "expert_success_rate": 1.0,
+    "expert_mean_steps": 77.0
+  }
+}

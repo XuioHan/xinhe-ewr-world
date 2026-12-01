@@ -1,0 +1,16 @@
+{
+  "task_id": "push_two_waypoints",
+  "template": "push",
+  "ewr_hash": "2628bff2b385910eb0cd2b10dfe66067337f43f5f8331bf9661a719d13b3182a",
+  "rounds_used": 1,
+  "repaired": false,
+  "saved_at": "2026-12-01T03:36:30.964848+00:00",
+  "metrics": {
+    "initial_max_penetration": 0.0,
+    "replay_max_qpos_diff": 0.0,
+    "replay_max_qvel_diff": 0.0,
+    "random_success_rate": 0.0,
+    "expert_success_rate": 1.0,
+    "expert_mean_steps": 69.0
+  }
+}

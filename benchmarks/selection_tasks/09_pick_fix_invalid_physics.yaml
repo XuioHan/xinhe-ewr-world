@@ -1,0 +1,19 @@
+task_id: pick_fix_invalid_physics
+template: pick_place
+category: fix_invalid_physics
+split: selection
+description: "Grasp cube_bad_phys and place it at (0.10, 0.05, 0.022). Deliberate fault: invalid negative mass (-0.2) and friction > 2.0."
+target_entity: cube_bad_phys
+init_pos: [-0.08, 0.0, 0.022]
+goal_pos: [0.10, 0.05, 0.022]
+goal_tolerance: 0.035
+max_steps: 160
+workspace_min: [-0.30, -0.30, 0.012]
+workspace_max: [0.30, 0.30, 0.30]
+object_size: [0.022, 0.022, 0.022]
+physics_overrides:
+  faulty_mass: -0.2
+  faulty_friction: [3.5, 0.01, 0.001]
+  repaired_mass: 0.20
+  repaired_friction: [1.2, 0.01, 0.001]
+fault_hint: "Schema/Program layer rejects mass <= 0 and sliding friction > 2.0; fix mass to 0.20 and sliding friction <= 2.0."

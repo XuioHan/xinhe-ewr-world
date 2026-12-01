@@ -1,0 +1,16 @@
+{
+  "task_id": "pick_place_01",
+  "template": "pick_place",
+  "ewr_hash": "2d3b243ff73e5953708aed50ff3aca7884d9ad9b251eeb46b9bb185e42522e7a",
+  "rounds_used": 1,
+  "repaired": false,
+  "saved_at": "2026-12-01T03:36:10.129911+00:00",
+  "metrics": {
+    "initial_max_penetration": 0.0,
+    "replay_max_qpos_diff": 0.0,
+    "replay_max_qvel_diff": 0.0,
+    "random_success_rate": 0.0,
+    "expert_success_rate": 1.0,
+    "expert_mean_steps": 58.0
+  }
+}

@@ -1,0 +1,164 @@
+{
+  "entities": {
+    "table": {
+      "name": "table",
+      "size": [
+        0.45,
+        0.45,
+        0.04
+      ],
+      "top_z": 0.0,
+      "friction": [
+        0.6,
+        0.005,
+        0.0001
+      ],
+      "rgba": [
+        0.76,
+        0.7,
+        0.6,
+        1.0
+      ]
+    },
+    "agent": {
+      "name": "agent",
+      "kind": "cartesian_gripper",
+      "init_pos": [
+        0.0,
+        -0.04000000000000001,
+        0.055
+      ],
+      "init_gripper": 0.045,
+      "workspace_min": [
+        -0.3,
+        -0.3,
+        0.012
+      ],
+      "workspace_max": [
+        0.3,
+        0.3,
+        0.3
+      ],
+      "max_step_delta": 0.022
+    },
+    "objects": [],
+    "fixtures": [
+      {
+        "name": "main_drawer",
+        "kind": "drawer",
+        "base_pos": [
+          0.0,
+          0.18,
+          0.055
+        ],
+        "box_size": [
+          0.11,
+          0.1,
+          0.045
+        ],
+        "wall_thickness": 0.01,
+        "slide_axis": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "slide_range": [
+          0.0,
+          0.2
+        ],
+        "init_qpos": 0.0,
+        "damping": 2.0,
+        "mass": 0.6,
+        "friction": [
+          0.4,
+          0.005,
+          0.0001
+        ],
+        "rgba": [
+          0.65,
+          0.45,
+          0.28,
+          1.0
+        ]
+      }
+    ]
+  },
+  "relations": [
+    {
+      "subject": "main_drawer",
+      "predicate": "on",
+      "object": "table",
+      "min_clearance": 0.0
+    }
+  ],
+  "dynamics": {
+    "timestep": 0.002,
+    "frame_skip": 10,
+    "gravity": [
+      0.0,
+      0.0,
+      -9.81
+    ],
+    "integrator": "implicitfast",
+    "solver_iterations": 50,
+    "contact_damping_ratio": 1.0
+  },
+  "task": {
+    "task_id": "drawer_open_and_close",
+    "template": "drawer",
+    "description": "Multi-stage drawer state maintenance: first pull main_drawer open to >= 0.14 m, then push it back closed to <= 0.02 m.",
+    "target_entity": "main_drawer",
+    "goal_pos": null,
+    "goal_joint_pos": 0.02,
+    "goal_tolerance": 0.025,
+    "max_steps": 240,
+    "reward_type": "dense",
+    "success_bonus": 10.0,
+    "stages": [
+      {
+        "stage_id": "open_drawer",
+        "action_type": "drawer",
+        "target_entity": "main_drawer",
+        "goal_pos": null,
+        "goal_joint_pos": 0.14,
+        "goal_direction": "ge",
+        "goal_tolerance": 0.02,
+        "description": "Pull main_drawer open to at least 0.14 m."
+      },
+      {
+        "stage_id": "close_drawer",
+        "action_type": "drawer",
+        "target_entity": "main_drawer",
+        "goal_pos": null,
+        "goal_joint_pos": 0.02,
+        "goal_direction": "le",
+        "goal_tolerance": 0.02,
+        "description": "Push main_drawer closed to at most 0.02 m."
+      }
+    ]
+  },
+  "observation": {
+    "fields": [
+      "ee_pos",
+      "ee_vel",
+      "gripper_width",
+      "target_pos",
+      "joint_pos",
+      "goal_delta",
+      "task_phase"
+    ],
+    "include_images": false
+  },
+  "randomization": {
+    "object_pos_noise_xy": 0.0,
+    "goal_pos_noise_xy": 0.0,
+    "mass_scale_range": [
+      0.95,
+      1.05
+    ],
+    "friction_scale_range": [
+      0.95,
+      1.05
+    ]
+  }
+}

@@ -1,0 +1,49 @@
+<mujoco model="hidden_push_then_place">
+  <compiler angle="radian" coordinate="local" />
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="implicitfast" cone="elliptic" impratio="10" iterations="50" noslip_iterations="3" />
+  <visual>
+    <global offwidth="640" offheight="480" />
+  </visual>
+  <asset>
+    <texture name="grid_tex" type="2d" builtin="checker" rgb1="0.82 0.80 0.76" rgb2="0.74 0.72 0.68" width="256" height="256" />
+    <material name="table_mat" texture="grid_tex" texrepeat="6 6" reflectance="0.05" />
+  </asset>
+  <worldbody>
+    <light pos="0.2 -0.4 1.2" dir="-0.15 0.3 -1.0" diffuse="0.85 0.85 0.85" />
+    <geom name="table" type="box" pos="0 0 -0.04" size="0.45 0.45 0.04" friction="0.6 0.005 0.0001" condim="4" material="table_mat" rgba="0.76 0.7 0.6 1" />
+    <site name="goal_site_push_tray" type="cylinder" pos="0.12 0 0.001" size="0.035 0.001" rgba="0.15 0.85 0.30 0.45" />
+    <site name="goal_site_place_on_tray" type="cylinder" pos="0.12 0 0.028" size="0.04 0.001" rgba="0.15 0.85 0.30 0.45" />
+    <body name="obj_tray_pad" pos="-0.02 0 0.012" quat="1 0 0 0">
+      <freejoint name="joint_tray_pad" />
+      <geom name="geom_tray_pad" type="box" size="0.055 0.055 0.012" mass="0.3" friction="0.4 0.005 0.0001" condim="4" solref="0.004 1" solimp="0.95 0.99 0.001" rgba="0.45 0.5 0.58 1" />
+      <site name="site_tray_pad" pos="0 0 0" size="0.004" />
+    </body>
+    <body name="obj_cube_top" pos="-0.12 -0.08 0.02" quat="1 0 0 0">
+      <freejoint name="joint_cube_top" />
+      <geom name="geom_cube_top" type="box" size="0.02 0.02 0.02" mass="0.2" friction="1.2 0.01 0.001" condim="4" solref="0.004 1" solimp="0.95 0.99 0.001" rgba="0.88 0.46 0.18 1" />
+      <site name="site_cube_top" pos="0 0 0" size="0.004" />
+    </body>
+    <body name="ee_base" pos="0 0 0">
+      <joint name="ee_x" type="slide" axis="1 0 0" range="-0.3 0.3" damping="4.0" armature="0.05" />
+      <joint name="ee_y" type="slide" axis="0 1 0" range="-0.3 0.3" damping="4.0" armature="0.05" />
+      <joint name="ee_z" type="slide" axis="0 0 1" range="0.012 0.3" damping="4.0" armature="0.05" />
+      <site name="ee_site" pos="0 0 0" size="0.005" rgba="0.1 0.9 0.2 1" />
+      <geom name="gripper_palm" type="box" pos="0 0 0.032" size="0.048 0.014 0.008" mass="0.3" contype="0" conaffinity="0" rgba="0.28 0.30 0.34 1" />
+      <body name="finger_l" pos="0 0 0">
+        <joint name="finger_l_joint" type="slide" axis="-1 0 0" range="0.002 0.05" damping="2.0" armature="0.02" />
+        <geom name="finger_l_pad" type="box" pos="-0.008 0 0" size="0.008 0.014 0.018" mass="0.1" friction="1.8 0.02 0.002" condim="4" solref="0.004 1" solimp="0.95 0.99 0.001" rgba="0.18 0.20 0.24 1" />
+      </body>
+      <body name="finger_r" pos="0 0 0">
+        <joint name="finger_r_joint" type="slide" axis="1 0 0" range="0.002 0.05" damping="2.0" armature="0.02" />
+        <geom name="finger_r_pad" type="box" pos="0.008 0 0" size="0.008 0.014 0.018" mass="0.1" friction="1.8 0.02 0.002" condim="4" solref="0.004 1" solimp="0.95 0.99 0.001" rgba="0.18 0.20 0.24 1" />
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <position name="act_ee_x" joint="ee_x" kp="300" kv="35" forcerange="-120 120" ctrlrange="-0.3 0.3" />
+    <position name="act_ee_y" joint="ee_y" kp="300" kv="35" forcerange="-120 120" ctrlrange="-0.3 0.3" />
+    <position name="act_ee_z" joint="ee_z" kp="300" kv="35" forcerange="-120 120" ctrlrange="0.012 0.3" />
+    <position name="act_finger_l" joint="finger_l_joint" kp="250" kv="25" forcerange="-60 60" ctrlrange="0.002 0.05" />
+    <position name="act_finger_r" joint="finger_r_joint" kp="250" kv="25" forcerange="-60 60" ctrlrange="0.002 0.05" />
+  </actuator>
+</mujoco>

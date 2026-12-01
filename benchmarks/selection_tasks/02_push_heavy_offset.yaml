@@ -1,0 +1,16 @@
+task_id: push_heavy_offset
+template: push
+category: create
+split: selection
+description: "Push the heavier block heavy_block diagonally across a higher-friction tabletop from (-0.04, -0.05, 0.030) to (0.12, 0.06, 0.030)."
+target_entity: heavy_block
+init_pos: [-0.04, -0.05, 0.030]
+goal_pos: [0.12, 0.06, 0.030]
+goal_tolerance: 0.035
+max_steps: 150
+workspace_min: [-0.30, -0.30, 0.012]
+workspace_max: [0.30, 0.30, 0.30]
+object_size: [0.030, 0.030, 0.030]
+physics_overrides:
+  mass: 0.55
+  friction: [0.65, 0.006, 0.0002]

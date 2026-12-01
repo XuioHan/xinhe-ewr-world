@@ -1,0 +1,203 @@
+{
+  "entities": {
+    "table": {
+      "name": "table",
+      "size": [
+        0.45,
+        0.45,
+        0.04
+      ],
+      "top_z": 0.0,
+      "friction": [
+        0.6,
+        0.005,
+        0.0001
+      ],
+      "rgba": [
+        0.76,
+        0.7,
+        0.6,
+        1.0
+      ]
+    },
+    "agent": {
+      "name": "agent",
+      "kind": "cartesian_gripper",
+      "init_pos": [
+        -0.1,
+        0.06,
+        0.12
+      ],
+      "init_gripper": 0.045,
+      "workspace_min": [
+        -0.3,
+        -0.3,
+        0.012
+      ],
+      "workspace_max": [
+        0.3,
+        0.3,
+        0.3
+      ],
+      "max_step_delta": 0.022
+    },
+    "objects": [
+      {
+        "name": "cube_1",
+        "shape": "box",
+        "size": [
+          0.022,
+          0.022,
+          0.022
+        ],
+        "mass": 0.18,
+        "friction": [
+          1.2,
+          0.01,
+          0.001
+        ],
+        "init_pos": [
+          -0.1,
+          0.06,
+          0.022
+        ],
+        "init_quat": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "movable": true,
+        "rgba": [
+          0.88,
+          0.46,
+          0.18,
+          1.0
+        ]
+      },
+      {
+        "name": "cube_2",
+        "shape": "box",
+        "size": [
+          0.022,
+          0.022,
+          0.022
+        ],
+        "mass": 0.18,
+        "friction": [
+          1.2,
+          0.01,
+          0.001
+        ],
+        "init_pos": [
+          -0.1,
+          -0.06,
+          0.022
+        ],
+        "init_quat": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "movable": true,
+        "rgba": [
+          0.22,
+          0.72,
+          0.44,
+          1.0
+        ]
+      }
+    ],
+    "fixtures": []
+  },
+  "relations": [
+    {
+      "subject": "cube_1",
+      "predicate": "on",
+      "object": "table",
+      "min_clearance": 0.0
+    }
+  ],
+  "dynamics": {
+    "timestep": 0.002,
+    "frame_skip": 10,
+    "gravity": [
+      0.0,
+      0.0,
+      -9.81
+    ],
+    "integrator": "implicitfast",
+    "solver_iterations": 50,
+    "contact_damping_ratio": 1.0
+  },
+  "task": {
+    "task_id": "pick_place_two_blocks",
+    "template": "pick_place",
+    "description": "Multi-stage pick-and-place: first place cube_1 onto (0.10, 0.06, 0.022), then place cube_2 onto (0.10, -0.06, 0.022).",
+    "target_entity": "cube_1",
+    "goal_pos": [
+      0.1,
+      0.06,
+      0.022
+    ],
+    "goal_joint_pos": null,
+    "goal_tolerance": 0.035,
+    "max_steps": 280,
+    "reward_type": "dense",
+    "success_bonus": 10.0,
+    "stages": [
+      {
+        "stage_id": "place_cube_1",
+        "action_type": "pick_place",
+        "target_entity": "cube_1",
+        "goal_pos": [
+          0.1,
+          0.06,
+          0.022
+        ],
+        "goal_joint_pos": null,
+        "goal_direction": "abs",
+        "goal_tolerance": 0.035,
+        "description": "Pick cube_1 and place at (0.10, 0.06, 0.022)."
+      },
+      {
+        "stage_id": "place_cube_2",
+        "action_type": "pick_place",
+        "target_entity": "cube_2",
+        "goal_pos": [
+          0.1,
+          -0.06,
+          0.022
+        ],
+        "goal_joint_pos": null,
+        "goal_direction": "abs",
+        "goal_tolerance": 0.035,
+        "description": "Pick cube_2 and place at (0.10, -0.06, 0.022)."
+      }
+    ]
+  },
+  "observation": {
+    "fields": [
+      "ee_pos",
+      "ee_vel",
+      "gripper_width",
+      "target_pos",
+      "goal_delta",
+      "task_phase"
+    ],
+    "include_images": false
+  },
+  "randomization": {
+    "object_pos_noise_xy": 0.004,
+    "goal_pos_noise_xy": 0.0,
+    "mass_scale_range": [
+      0.9,
+      1.1
+    ],
+    "friction_scale_range": [
+      0.9,
+      1.1
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+task_id: drawer_open_and_close
+template: drawer
+category: multistage
+split: selection
+description: "Multi-stage drawer state maintenance: first pull main_drawer open to >= 0.14 m, then push it back closed to <= 0.02 m."
+target_entity: main_drawer
+goal_joint_pos: 0.02
+goal_tolerance: 0.025
+max_steps: 240
+workspace_min: [-0.30, -0.30, 0.012]
+workspace_max: [0.30, 0.30, 0.30]
+fixture_spec:
+  kind: drawer
+  base_pos: [0.0, 0.18, 0.055]
+  box_size: [0.11, 0.10, 0.045]
+  slide_axis: [0.0, -1.0, 0.0]
+  slide_range: [0.0, 0.20]
+stages:
+  - stage_id: open_drawer
+    action_type: drawer
+    target_entity: main_drawer
+    goal_joint_pos: 0.14
+    goal_direction: ge
+    goal_tolerance: 0.02
+    description: "Pull main_drawer open to at least 0.14 m."
+  - stage_id: close_drawer
+    action_type: drawer
+    target_entity: main_drawer
+    goal_joint_pos: 0.02
+    goal_direction: le
+    goal_tolerance: 0.02
+    description: "Push main_drawer closed to at most 0.02 m."

@@ -1,0 +1,19 @@
+task_id: drawer_deep_pull
+template: drawer
+category: create
+split: selection
+description: "Grasp the handle of deep_drawer (offset in +X with higher joint damping) and pull it open along -Y to 0.17 m."
+target_entity: deep_drawer
+goal_joint_pos: 0.17
+goal_tolerance: 0.025
+max_steps: 190
+workspace_min: [-0.30, -0.30, 0.012]
+workspace_max: [0.30, 0.30, 0.30]
+fixture_spec:
+  kind: drawer
+  base_pos: [0.06, 0.19, 0.055]
+  box_size: [0.11, 0.10, 0.045]
+  slide_axis: [0.0, -1.0, 0.0]
+  slide_range: [0.0, 0.22]
+  damping: 3.5
+  mass: 0.85

@@ -1,0 +1,36 @@
+# Python & uv 虚拟环境
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# 密钥与环境变量（绝对不能上传）
+.env
+.env.*
+*.key
+secrets.json
+
+# API 缓存与运行日志
+.cache/
+response_cache/
+cache/
+logs/
+*.log
+
+# 大体积产物（RL 权重、录屏视频）
+# 注意：静态故事板图片(.png/.jpg)体积小可以保留，视频(.mp4/.gif)建议忽略
+demos/*.mp4
+demos/*.gif
+checkpoints/
+tensorboard/
+*.zip
+*.pt
+*.pth
+
+# IDE 与系统垃圾文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

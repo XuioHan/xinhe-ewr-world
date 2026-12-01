@@ -1,0 +1,209 @@
+{
+  "entities": {
+    "table": {
+      "name": "table",
+      "size": [
+        0.45,
+        0.45,
+        0.04
+      ],
+      "top_z": 0.0,
+      "friction": [
+        0.6,
+        0.005,
+        0.0001
+      ],
+      "rgba": [
+        0.76,
+        0.7,
+        0.6,
+        1.0
+      ]
+    },
+    "agent": {
+      "name": "agent",
+      "kind": "cartesian_pusher",
+      "init_pos": [
+        -0.19,
+        0.0,
+        0.022
+      ],
+      "init_gripper": 0.035,
+      "workspace_min": [
+        -0.3,
+        -0.3,
+        0.012
+      ],
+      "workspace_max": [
+        0.3,
+        0.3,
+        0.3
+      ],
+      "max_step_delta": 0.022
+    },
+    "objects": [
+      {
+        "name": "block_detour",
+        "shape": "box",
+        "size": [
+          0.025,
+          0.025,
+          0.025
+        ],
+        "mass": 0.22,
+        "friction": [
+          0.35,
+          0.004,
+          0.0001
+        ],
+        "init_pos": [
+          -0.1,
+          0.0,
+          0.025
+        ],
+        "init_quat": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "movable": true,
+        "rgba": [
+          0.22,
+          0.56,
+          0.88,
+          1.0
+        ]
+      },
+      {
+        "name": "mid_barrier",
+        "shape": "box",
+        "size": [
+          0.015,
+          0.06,
+          0.03
+        ],
+        "mass": 2.0,
+        "friction": [
+          0.5,
+          0.005,
+          0.0001
+        ],
+        "init_pos": [
+          0.02,
+          -0.01,
+          0.03
+        ],
+        "init_quat": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "movable": false,
+        "rgba": [
+          0.45,
+          0.45,
+          0.5,
+          1.0
+        ]
+      }
+    ],
+    "fixtures": []
+  },
+  "relations": [
+    {
+      "subject": "block_detour",
+      "predicate": "on",
+      "object": "table",
+      "min_clearance": 0.0
+    },
+    {
+      "subject": "agent",
+      "predicate": "in_front_of",
+      "object": "block_detour",
+      "min_clearance": 0.03
+    }
+  ],
+  "dynamics": {
+    "timestep": 0.002,
+    "frame_skip": 10,
+    "gravity": [
+      0.0,
+      0.0,
+      -9.81
+    ],
+    "integrator": "implicitfast",
+    "solver_iterations": 50,
+    "contact_damping_ratio": 1.0
+  },
+  "task": {
+    "task_id": "push_around_barrier",
+    "template": "push",
+    "description": "A static barrier blocks the direct path along +X; first push block_detour around the barrier in +Y, then push it into the right-side goal zone.",
+    "target_entity": "block_detour",
+    "goal_pos": [
+      0.12,
+      0.12,
+      0.025
+    ],
+    "goal_joint_pos": null,
+    "goal_tolerance": 0.035,
+    "max_steps": 240,
+    "reward_type": "dense",
+    "success_bonus": 10.0,
+    "stages": [
+      {
+        "stage_id": "detour_y",
+        "action_type": "push",
+        "target_entity": "block_detour",
+        "goal_pos": [
+          -0.08,
+          0.12,
+          0.025
+        ],
+        "goal_joint_pos": null,
+        "goal_direction": "abs",
+        "goal_tolerance": 0.035,
+        "description": "Push block_detour in +Y around the static barrier to (-0.08, 0.12, 0.025)."
+      },
+      {
+        "stage_id": "to_goal",
+        "action_type": "push",
+        "target_entity": "block_detour",
+        "goal_pos": [
+          0.12,
+          0.12,
+          0.025
+        ],
+        "goal_joint_pos": null,
+        "goal_direction": "abs",
+        "goal_tolerance": 0.035,
+        "description": "Push block_detour in +X past the barrier to (0.12, 0.12, 0.025)."
+      }
+    ]
+  },
+  "observation": {
+    "fields": [
+      "ee_pos",
+      "ee_vel",
+      "target_pos",
+      "target_vel",
+      "goal_delta",
+      "task_phase"
+    ],
+    "include_images": false
+  },
+  "randomization": {
+    "object_pos_noise_xy": 0.004,
+    "goal_pos_noise_xy": 0.0,
+    "mass_scale_range": [
+      0.9,
+      1.1
+    ],
+    "friction_scale_range": [
+      0.9,
+      1.1
+    ]
+  }
+}

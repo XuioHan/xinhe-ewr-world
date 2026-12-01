@@ -1,0 +1,14 @@
+task_id: push_fix_trivial_goal
+template: push
+category: fix_trivial_goal
+split: selection
+description: "Push block_triv to a non-trivial target. Deliberate fault: goal_pos equals init_pos [0.0, 0.0, 0.025], making the task succeed immediately at reset(0)."
+target_entity: block_triv
+init_pos: [0.0, 0.0, 0.025]
+goal_pos: [0.0, 0.0, 0.025]
+goal_tolerance: 0.035
+max_steps: 120
+workspace_min: [-0.30, -0.30, 0.012]
+workspace_max: [0.30, 0.30, 0.30]
+object_size: [0.025, 0.025, 0.025]
+fault_hint: "Task already succeeds at reset(0) because goal_pos == init_pos; separate goal_pos to [0.14, 0.0, 0.025]."

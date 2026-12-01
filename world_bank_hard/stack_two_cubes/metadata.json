@@ -1,0 +1,16 @@
+{
+  "task_id": "stack_two_cubes",
+  "template": "pick_place",
+  "ewr_hash": "b1c11524d6fa42c9683a546ae6853808c17b2f64b54c274f7e7bdd78c556e21b",
+  "rounds_used": 1,
+  "repaired": false,
+  "saved_at": "2026-12-01T03:59:44.468704+00:00",
+  "metrics": {
+    "initial_max_penetration": 0.0,
+    "replay_max_qpos_diff": 0.0,
+    "replay_max_qvel_diff": 0.0,
+    "random_success_rate": 0.0,
+    "expert_success_rate": 1.0,
+    "expert_mean_steps": 60.0
+  }
+}

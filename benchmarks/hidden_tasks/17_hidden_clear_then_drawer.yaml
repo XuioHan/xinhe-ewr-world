@@ -1,0 +1,43 @@
+task_id: hidden_clear_then_drawer
+template: composite
+category: composite
+split: hidden
+description: "Hidden composite task: push blocker_cube out of the drawer path to (0.16, 0.0, 0.025), then pull main_drawer open to 0.14 m."
+target_entity: main_drawer
+init_pos: [0.0, 0.0, 0.025]
+goal_pos: [0.16, 0.0, 0.025]
+goal_joint_pos: 0.14
+goal_tolerance: 0.035
+max_steps: 280
+workspace_min: [-0.30, -0.30, 0.012]
+workspace_max: [0.30, 0.30, 0.30]
+object_size: [0.025, 0.025, 0.025]
+extra_objects:
+  - name: blocker_cube
+    shape: box
+    size: [0.025, 0.025, 0.025]
+    mass: 0.22
+    friction: [0.35, 0.004, 0.0001]
+    init_pos: [0.0, 0.0, 0.025]
+    rgba: [0.85, 0.25, 0.25, 1.0]
+fixture_spec:
+  kind: drawer
+  name: main_drawer
+  base_pos: [0.0, 0.18, 0.055]
+  box_size: [0.11, 0.10, 0.045]
+  slide_axis: [0.0, -1.0, 0.0]
+  slide_range: [0.0, 0.20]
+stages:
+  - stage_id: clear_blocker
+    action_type: push
+    target_entity: blocker_cube
+    goal_pos: [0.16, 0.0, 0.025]
+    goal_tolerance: 0.040
+    description: "Push blocker_cube away from the drawer front to (0.16, 0.0, 0.025)."
+  - stage_id: open_drawer
+    action_type: drawer
+    target_entity: main_drawer
+    goal_joint_pos: 0.14
+    goal_direction: ge
+    goal_tolerance: 0.025
+    description: "Pull main_drawer open along -Y to >= 0.14 m."

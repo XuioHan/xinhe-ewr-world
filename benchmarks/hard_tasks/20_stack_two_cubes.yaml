@@ -1,0 +1,22 @@
+task_id: stack_two_cubes
+template: pick_place
+category: create
+split: selection
+description: "Grasp cube_top and stack it stably centered on top of cube_base without toppling either block."
+target_entity: cube_top
+init_pos: [-0.10, 0.0, 0.022]
+goal_pos: [0.08, 0.0, 0.066]
+goal_tolerance: 0.035
+max_steps: 200
+workspace_min: [-0.30, -0.30, 0.012]
+workspace_max: [0.30, 0.30, 0.30]
+object_size: [0.022, 0.022, 0.022]
+extra_objects:
+  - name: cube_base
+    shape: box
+    size: [0.026, 0.026, 0.022]
+    init_pos: [0.08, 0.0, 0.022]
+    movable: true
+    mass: 0.45
+    friction: [1.2, 0.01, 0.001]
+    rgba: [0.25, 0.55, 0.85, 1.0]

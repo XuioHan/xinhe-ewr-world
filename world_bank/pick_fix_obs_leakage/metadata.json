@@ -1,0 +1,16 @@
+{
+  "task_id": "pick_fix_obs_leakage",
+  "template": "pick_place",
+  "ewr_hash": "afb4b5dd544fa8e5e7319bdce576fbf75475497ead1b15bbbc262de86b0c607a",
+  "rounds_used": 2,
+  "repaired": true,
+  "saved_at": "2026-12-01T03:36:27.008384+00:00",
+  "metrics": {
+    "initial_max_penetration": 0.0,
+    "replay_max_qpos_diff": 0.0,
+    "replay_max_qvel_diff": 0.0,
+    "random_success_rate": 0.0,
+    "expert_success_rate": 1.0,
+    "expert_mean_steps": 58.0
+  }
+}

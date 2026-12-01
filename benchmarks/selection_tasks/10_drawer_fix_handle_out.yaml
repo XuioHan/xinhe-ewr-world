@@ -1,0 +1,19 @@
+task_id: drawer_fix_handle_out
+template: drawer
+category: fix_handle_out
+split: selection
+description: "Pull drawer_far open along -Y to 0.14 m. Deliberate fault: base_pos y=0.52 places the drawer handle outside workspace_max[1]=0.30."
+target_entity: drawer_far
+goal_joint_pos: 0.14
+goal_tolerance: 0.025
+max_steps: 160
+workspace_min: [-0.30, -0.30, 0.012]
+workspace_max: [0.30, 0.30, 0.30]
+fixture_spec:
+  kind: drawer
+  base_pos: [0.0, 0.52, 0.055]
+  repaired_base_pos: [0.0, 0.18, 0.055]
+  box_size: [0.11, 0.10, 0.045]
+  slide_axis: [0.0, -1.0, 0.0]
+  slide_range: [0.0, 0.20]
+fault_hint: "Drawer handle_init lies outside workspace_max[1]=0.30; move fixture base_pos to [0.0, 0.18, 0.055]."

@@ -1,0 +1,34 @@
+task_id: pick_place_two_blocks
+template: pick_place
+category: multistage
+split: selection
+description: "Multi-stage pick-and-place: first place cube_1 onto (0.10, 0.06, 0.022), then place cube_2 onto (0.10, -0.06, 0.022)."
+target_entity: cube_1
+init_pos: [-0.10, 0.06, 0.022]
+goal_pos: [0.10, 0.06, 0.022]
+goal_tolerance: 0.035
+max_steps: 280
+workspace_min: [-0.30, -0.30, 0.012]
+workspace_max: [0.30, 0.30, 0.30]
+object_size: [0.022, 0.022, 0.022]
+extra_objects:
+  - name: cube_2
+    shape: box
+    size: [0.022, 0.022, 0.022]
+    mass: 0.18
+    friction: [1.2, 0.01, 0.001]
+    init_pos: [-0.10, -0.06, 0.022]
+    rgba: [0.22, 0.72, 0.44, 1.0]
+stages:
+  - stage_id: place_cube_1
+    action_type: pick_place
+    target_entity: cube_1
+    goal_pos: [0.10, 0.06, 0.022]
+    goal_tolerance: 0.035
+    description: "Pick cube_1 and place at (0.10, 0.06, 0.022)."
+  - stage_id: place_cube_2
+    action_type: pick_place
+    target_entity: cube_2
+    goal_pos: [0.10, -0.06, 0.022]
+    goal_tolerance: 0.035
+    description: "Pick cube_2 and place at (0.10, -0.06, 0.022)."

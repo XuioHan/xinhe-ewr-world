@@ -1,0 +1,26 @@
+task_id: push_two_waypoints
+template: push
+category: multistage
+split: selection
+description: "Multi-stage push: first push block_wp to intermediate waypoint (0.10, 0.0, 0.025), then push it to final goal (0.10, 0.12, 0.025)."
+target_entity: block_wp
+init_pos: [-0.02, 0.0, 0.025]
+goal_pos: [0.10, 0.12, 0.025]
+goal_tolerance: 0.035
+max_steps: 220
+workspace_min: [-0.30, -0.30, 0.012]
+workspace_max: [0.30, 0.30, 0.30]
+object_size: [0.025, 0.025, 0.025]
+stages:
+  - stage_id: wp_1
+    action_type: push
+    target_entity: block_wp
+    goal_pos: [0.10, 0.0, 0.025]
+    goal_tolerance: 0.035
+    description: "Push block_wp along +X to waypoint (0.10, 0.0, 0.025)."
+  - stage_id: wp_2
+    action_type: push
+    target_entity: block_wp
+    goal_pos: [0.10, 0.12, 0.025]
+    goal_tolerance: 0.035
+    description: "Push block_wp along +Y to final goal (0.10, 0.12, 0.025)."

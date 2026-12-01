@@ -1,0 +1,16 @@
+{
+  "task_id": "hidden_drawer_then_place",
+  "template": "composite",
+  "ewr_hash": "6eff364b14dde85b76c18a726bc927faa4e72a6f826b5b1b94f8cbfc7ae1a01b",
+  "rounds_used": 1,
+  "repaired": false,
+  "saved_at": "2026-12-01T03:37:02.273361+00:00",
+  "metrics": {
+    "initial_max_penetration": 0.0,
+    "replay_max_qpos_diff": 0.0,
+    "replay_max_qvel_diff": 0.0,
+    "random_success_rate": 0.0,
+    "expert_success_rate": 1.0,
+    "expert_mean_steps": 121.0
+  }
+}

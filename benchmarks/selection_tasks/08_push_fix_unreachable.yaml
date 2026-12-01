@@ -1,0 +1,14 @@
+task_id: push_fix_unreachable
+template: push
+category: fix_unreachable
+split: selection
+description: "Push block_far to target zone. Deliberate fault: goal_pos x=0.65 exceeds workspace_max[0]=0.30."
+target_entity: block_far
+init_pos: [0.0, 0.0, 0.025]
+goal_pos: [0.65, 0.0, 0.025]
+goal_tolerance: 0.035
+max_steps: 120
+workspace_min: [-0.30, -0.30, 0.012]
+workspace_max: [0.30, 0.30, 0.30]
+object_size: [0.025, 0.025, 0.025]
+fault_hint: "goal_pos [0.65, 0.0, 0.025] lies outside workspace_max[0]=0.30; relocate inside [-0.30, 0.30]."

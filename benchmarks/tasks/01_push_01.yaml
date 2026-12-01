@@ -1,0 +1,12 @@
+task_id: push_01
+template: push
+category: create
+description: "Push the wooden block block_a along the tabletop to the target zone at (0.14, 0.0, 0.025)."
+target_entity: block_a
+init_pos: [0.0, 0.0, 0.025]
+goal_pos: [0.14, 0.0, 0.025]
+goal_tolerance: 0.035
+max_steps: 120
+workspace_min: [-0.30, -0.30, 0.012]
+workspace_max: [0.30, 0.30, 0.30]
+object_size: [0.025, 0.025, 0.025]
