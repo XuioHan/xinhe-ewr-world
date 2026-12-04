@@ -7,7 +7,11 @@ import inspect
 import numpy as np
 import pytest
 
+from pathlib import Path
+
 from ewr import FORBIDDEN_OBS_FIELDS, FORBIDDEN_OBS_SUBSTRINGS
+from ewr.serialization import ewr_from_json
+from scripts.verify_replay_100_seeds import discover_world_paths, verify_worlds_replay
 from sim import MuJoCoWorld, RandomPolicy, make_expert_policy
 from sim.templates import build_drawer_ewr, build_pick_place_ewr, build_push_ewr
 
@@ -105,3 +109,30 @@ def test_expert_succeeds_and_random_fails(builder) -> None:
             if term or trunc:
                 break
     assert random_wins <= 1
+
+
+def test_replay_stress_runner_5_seeds() -> None:
+    paths = discover_world_paths(max_worlds=5)
+    assert len(paths) > 0
+    report = verify_worlds_replay(paths, num_seeds=5, steps=30)
+    assert report["passed_99_pct_threshold"] is True
+    assert report["overall_consistency_rate"] == 1.0
+
+
+def test_hard_and_hidden_world_banks_zero_leakage_audit() -> None:
+    root = Path(__file__).resolve().parent.parent
+    paths = discover_world_paths(("world_bank_hard", "world_bank_hidden"), root_dir=root)
+    assert len(paths) == 6
+    for ewr_path in paths:
+        ewr = ewr_from_json(ewr_path.read_text(encoding="utf-8"))
+        for f in ewr.observation.fields:
+            low = f.lower()
+            assert low not in FORBIDDEN_OBS_FIELDS
+            assert not any(sub in low for sub in FORBIDDEN_OBS_SUBSTRINGS)
+        world = MuJoCoWorld(ewr)
+        world.reset(0)
+        obs = world.get_policy_observation()
+        for key in obs:
+            low = key.lower()
+            assert low not in FORBIDDEN_OBS_FIELDS
+            assert not any(sub in low for sub in FORBIDDEN_OBS_SUBSTRINGS)

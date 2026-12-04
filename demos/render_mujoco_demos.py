@@ -182,6 +182,20 @@ def _stage_label(ewr, stage_idx: int, is_succ: bool) -> str | None:
     return f"Phase {stage_idx + 1}/{n}: {ewr.task.stages[stage_idx].stage_id}"
 
 
+def _update_stage_goal_visibility(world: MuJoCoWorld, stage_idx: int, is_succ: bool) -> None:
+    stages = world.ewr.task.stages
+    if not stages:
+        return
+    active_idx = -1 if is_succ else stage_idx
+    for idx, st in enumerate(stages):
+        if st.goal_pos is not None:
+            sid = mujoco.mj_name2id(
+                world.model, mujoco.mjtObj.mjOBJ_SITE, f"goal_site_{st.stage_id}"
+            )
+            if sid >= 0:
+                world.model.site_rgba[sid, 3] = 0.45 if idx == active_idx else 0.0
+
+
 def render_task_demo(task_id: str) -> tuple[list[np.ndarray], dict[str, object]]:
     ewr_path = _resolve_ewr_path(task_id)
     ewr = ewr_from_json(ewr_path.read_text(encoding="utf-8"))
@@ -200,6 +214,7 @@ def render_task_demo(task_id: str) -> tuple[list[np.ndarray], dict[str, object]]
     obs = world.get_policy_observation()
     dist0 = world._compute_goal_distance()
 
+    _update_stage_goal_visibility(world, 0, False)
     renderer.update_scene(world.data, camera=cam)
     frames.append(
         _annotate_frame(
@@ -220,38 +235,49 @@ def render_task_demo(task_id: str) -> tuple[list[np.ndarray], dict[str, object]]
         cur_stage = int(info["stage_idx"])
         stage_history.append(cur_stage)
 
+        _update_stage_goal_visibility(world, cur_stage, is_succ)
         renderer.update_scene(world.data, camera=cam)
-        frames.append(
-            _annotate_frame(
-                renderer.render(),
-                title=f"Demo: {task_id} ({ewr.task.template})",
-                subtitle=f"Step {step_idx}/{ewr.task.max_steps} | Goal Dist: {final_dist:.4f} m",
-                phase_label=_stage_label(ewr, cur_stage, is_succ),
-                badge_text="SUCCESS" if is_succ else None,
-                badge_color=(28, 150, 68),
-            )
+        solved_frame = _annotate_frame(
+            renderer.render(),
+            title=f"Demo: {task_id} ({ewr.task.template})",
+            subtitle=(
+                f"Solved at step {step_idx} | Goal Dist: {final_dist:.4f} m"
+                if is_succ
+                else f"Step {step_idx}/{ewr.task.max_steps} | Goal Dist: {final_dist:.4f} m"
+            ),
+            phase_label=_stage_label(ewr, cur_stage, is_succ),
+            badge_text="SUCCESS" if is_succ else None,
+            badge_color=(28, 150, 68),
         )
+        frames.append(solved_frame)
 
         if is_succ and solved_step is None:
             solved_step = step_idx
-            settle_act = np.array(
-                [0.0, 0.0, 0.0, -1.0 if ewr.entities.agent.kind == "cartesian_gripper" else 0.0],
-                dtype=np.float64,
-            )
-            for _ in range(12):
-                world.step(settle_act)
-                stage_history.append(len(ewr.task.stages))
-                renderer.update_scene(world.data, camera=cam)
-                frames.append(
-                    _annotate_frame(
-                        renderer.render(),
-                        title=f"Demo: {task_id} ({ewr.task.template})",
-                        subtitle=f"Solved at step {solved_step} | Goal Dist: {world._compute_goal_distance():.4f} m",
-                        phase_label=_stage_label(ewr, len(ewr.task.stages), True),
-                        badge_text="SUCCESS",
-                        badge_color=(28, 150, 68),
-                    )
+            if ewr.task.template == "push":
+                # Freeze solved pose for push tasks to avoid pusher momentum overshoot.
+                for _ in range(12):
+                    stage_history.append(len(ewr.task.stages))
+                    frames.append(solved_frame.copy())
+            else:
+                settle_act = np.array(
+                    [0.0, 0.0, 0.0, -1.0 if ewr.entities.agent.kind == "cartesian_gripper" else 0.0],
+                    dtype=np.float64,
                 )
+                for _ in range(12):
+                    world.step(settle_act)
+                    stage_history.append(len(ewr.task.stages))
+                    _update_stage_goal_visibility(world, len(ewr.task.stages), True)
+                    renderer.update_scene(world.data, camera=cam)
+                    frames.append(
+                        _annotate_frame(
+                            renderer.render(),
+                            title=f"Demo: {task_id} ({ewr.task.template})",
+                            subtitle=f"Solved at step {solved_step} | Goal Dist: {world._compute_goal_distance():.4f} m",
+                            phase_label=_stage_label(ewr, len(ewr.task.stages), True),
+                            badge_text="SUCCESS",
+                            badge_color=(28, 150, 68),
+                        )
+                    )
             break
 
     renderer.close()

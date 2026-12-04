@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from harness.playbook import PlaybookEntry, PlaybookStore
+from harness.free_code_baseline import check_free_code_ast, validate_free_code_in_sandbox
+from harness.playbook import PlaybookEntry, PlaybookStore, extract_repair_rule
+from harness.promote import PromotionDecision, compute_validator_hash, evaluate_promotion
 from harness.sandbox import run_validation_sandbox
 from harness.world_bank import WorldBank
 
@@ -12,10 +14,16 @@ __all__ = [
     "HarnessResult",
     "PlaybookEntry",
     "PlaybookStore",
+    "PromotionDecision",
     "TaskRunResult",
     "WorldBank",
+    "check_free_code_ast",
+    "compute_validator_hash",
+    "evaluate_promotion",
+    "extract_repair_rule",
     "run_harness",
     "run_validation_sandbox",
+    "validate_free_code_in_sandbox",
 ]
 
 

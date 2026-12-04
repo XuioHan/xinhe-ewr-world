@@ -23,6 +23,8 @@ logs/
 # 注意：静态故事板图片(.png/.jpg)体积小可以保留，视频(.mp4/.gif)建议忽略
 demos/*.mp4
 demos/*.gif
+demos/**/*.mp4
+demos/**/*.gif
 checkpoints/
 tensorboard/
 *.zip
