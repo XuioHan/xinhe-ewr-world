@@ -88,6 +88,8 @@ class ScriptedExpertPolicy:
             return 0.025
         if obj.shape == "box":
             return max(float(obj.size[0]), float(obj.size[1]))
+        if obj.shape == "capsule":
+            return max(float(obj.size[0]), float(obj.size[1]))
         return float(obj.size[0])
 
     def _max_static_obstacle_top_z(self) -> float:
@@ -98,6 +100,8 @@ class ScriptedExpertPolicy:
                     hz = float(obj.size[2])
                 elif obj.shape == "sphere":
                     hz = float(obj.size[0])
+                elif obj.shape == "capsule":
+                    hz = float(obj.size[0]) + float(obj.size[1])
                 else:
                     hz = float(obj.size[1])
                 top_z = max(top_z, float(obj.init_pos[2]) + hz)

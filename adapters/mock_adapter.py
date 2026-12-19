@@ -7,19 +7,22 @@ import re
 import time
 from typing import Any
 
-from adapters.base import AdapterResponse, ModelProviderAdapter
+from adapters.base import AdapterResponse, ModelProviderAdapter, extract_message_text
 from benchmarks.loader import TaskSpec, load_all_tasks, load_selection_tasks
+from benchmarks.video_tasks import VideoTaskSpec, load_intent20_video_tasks
 from ewr.serialization import ewr_to_json
+from ewr.video_bridge import build_ewr_from_video_task_spec
 from sim.templates import build_ewr_from_task_spec
 
 
 class FixtureMockAdapter(ModelProviderAdapter):
-    """Deterministic local mock adapter for testing the 3-round Harness v0 loop."""
+    """Deterministic local mock adapter for both text and real-video-prefix Harness loops."""
 
     def __init__(
         self,
         tasks: list[TaskSpec] | None = None,
         *,
+        video_tasks: list[VideoTaskSpec] | None = None,
         max_cost_usd: float = 1.0,
     ) -> None:
         super().__init__(max_cost_usd=max_cost_usd)
@@ -28,24 +31,29 @@ class FixtureMockAdapter(ModelProviderAdapter):
         else:
             loaded = load_all_tasks() + load_selection_tasks(include_hidden=True)
         self._tasks_by_id: dict[str, TaskSpec] = {t.task_id: t for t in loaded}
+        loaded_video = video_tasks if video_tasks is not None else load_intent20_video_tasks()
+        self._video_tasks_by_id: dict[str, VideoTaskSpec] = {t.task_id: t for t in loaded_video}
 
     @staticmethod
-    def _extract_task_id(messages: list[dict[str, str]]) -> str:
+    def _extract_task_id(messages: list[dict[str, Any]]) -> str:
         for msg in messages:
-            content = msg.get("content", "")
-            match = re.search(r"TASK_ID:\s*([A-Za-z0-9_\-]+)", content)
+            text = extract_message_text(msg.get("content", ""))
+            match = re.search(r"TASK_ID:\s*([A-Za-z0-9_\-]+)", text)
             if match:
                 return match.group(1)
         raise ValueError("Could not locate TASK_ID in adapter messages")
 
     @staticmethod
-    def _has_diagnostic_feedback(messages: list[dict[str, str]]) -> bool:
-        return any("VALIDATION_DIAGNOSTIC:" in m.get("content", "") for m in messages)
+    def _has_diagnostic_feedback(messages: list[dict[str, Any]]) -> bool:
+        return any(
+            "VALIDATION_DIAGNOSTIC:" in extract_message_text(m.get("content", ""))
+            for m in messages
+        )
 
     def generate(
         self,
         role: str,
-        messages: list[dict[str, str]],
+        messages: list[dict[str, Any]],
         json_schema: dict[str, Any] | None,
         max_tokens: int,
         budget_cap: float,
@@ -56,11 +64,32 @@ class FixtureMockAdapter(ModelProviderAdapter):
         self.check_budget(budget_cap)
 
         task_id = self._extract_task_id(messages)
+        has_feedback = self._has_diagnostic_feedback(messages)
+
+        if task_id in self._video_tasks_by_id:
+            vspec = self._video_tasks_by_id[task_id]
+            video_faults = {"video_fix_clipping", "video_fix_unreachable"}
+            repaired = has_feedback or (vspec.category not in video_faults)
+            ewr = build_ewr_from_video_task_spec(vspec, repaired=repaired)
+            raw_json = ewr_to_json(ewr)
+            parsed = json.loads(raw_json)
+            elapsed_ms = (time.perf_counter() - start) * 1000.0
+            return AdapterResponse(
+                content=raw_json,
+                parsed_json=parsed,
+                model="fixture-mock-video-v1",
+                prompt_tokens=0,
+                completion_tokens=0,
+                cost_usd=0.0,
+                cached=False,
+                latency_ms=elapsed_ms,
+                metadata={"role": role, "task_id": task_id, "repaired": repaired, "mode": "video-intent"},
+            )
+
         if task_id not in self._tasks_by_id:
             raise KeyError(f"Unknown task_id '{task_id}' in FixtureMockAdapter")
 
         spec = self._tasks_by_id[task_id]
-        has_feedback = self._has_diagnostic_feedback(messages)
 
         # Round 1 on fault categories returns faulty EWR/JSON; Round 2+ returns repaired EWR.
         fault_categories = {

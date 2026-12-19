@@ -12,6 +12,8 @@ dependencies = [
     "openai>=1.60.0",
     "httpx>=0.27.0",
     "numpy>=1.26.0",
+    "pillow>=10.0.0",
+    "imageio-ffmpeg>=0.5.0",
 ]
 
 [build-system]
@@ -19,7 +21,7 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["ewr*", "sim*", "validators*", "adapters*", "harness*", "benchmarks*"]
+include = ["ewr*", "sim*", "validators*", "adapters*", "harness*", "benchmarks*", "trajectory_harness*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

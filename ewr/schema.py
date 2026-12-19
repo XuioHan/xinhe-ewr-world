@@ -17,6 +17,9 @@ FORBIDDEN_OBS_FIELDS: frozenset[str] = frozenset(
         "ewr_hash",
         "seed",
         "template",
+        "source_video",
+        "video_id",
+        "intent_prompt",
     }
 )
 
@@ -45,6 +48,7 @@ _SHAPE_DIM_COUNT: dict[str, int] = {
     "box": 3,
     "sphere": 1,
     "cylinder": 2,
+    "capsule": 2,
 }
 
 
@@ -125,7 +129,7 @@ class AgentEntity(_StrictModel):
 
 class RigidObject(_StrictModel):
     name: str = Field(min_length=1)
-    shape: Literal["box", "sphere", "cylinder"] = "box"
+    shape: Literal["box", "sphere", "cylinder", "capsule"] = "box"
     size: list[float]
     mass: float = Field(default=0.25, gt=0.0, le=50.0)
     friction: tuple[float, float, float] = (0.5, 0.005, 0.0001)
@@ -273,6 +277,18 @@ class TaskStage(_StrictModel):
         return v
 
 
+class VideoConditioningMeta(_StrictModel):
+    """Real-video prefix & intent metadata attached to TaskConfig (never exposed to policy obs)."""
+
+    video_id: str = Field(min_length=1)
+    video_path: str | None = None
+    video_sha256: str | None = None
+    prefix_frames: int = Field(default=6, ge=2, le=18000)
+    cut_frame: int | None = Field(default=None, ge=0)
+    intent_prompt: str = Field(default="", max_length=500)
+    sol_source_dir: str | None = None
+
+
 class TaskConfig(_StrictModel):
     task_id: str = Field(min_length=1)
     template: Literal["push", "pick_place", "drawer", "composite"]
@@ -285,6 +301,7 @@ class TaskConfig(_StrictModel):
     reward_type: Literal["dense", "sparse"] = "dense"
     success_bonus: float = Field(default=10.0, gt=0.0, le=1000.0)
     stages: list[TaskStage] = Field(default_factory=list)
+    source_video: VideoConditioningMeta | None = None
 
     @field_validator("goal_pos")
     @classmethod

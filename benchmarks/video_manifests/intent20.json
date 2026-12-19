@@ -1,0 +1,142 @@
+[
+  {
+    "id": "stanford_fetch_traj2485",
+    "cut": 6,
+    "sha256": "a58190f4049474f025ee24937e851793e23249a3da6e2126d6a61a7da9265484",
+    "instruction": "机械臂左右摆动着移向镜头。",
+    "action_sha256": "cb24aa4e65ce72489ca1b95789d49d9fa1e8f205831888b551ed66a2b48cdea7"
+  },
+  {
+    "id": "stanford_franka_traj1715",
+    "cut": 14,
+    "sha256": "4fb1f179068f761377faa8c013acd4038653fa38602e897c0d90203d8ef1f3d7",
+    "instruction": "机械臂往右移动并下探。",
+    "action_sha256": "3859184e0eaa121c7193c2128780d15bec8e4e8064ee91add9d2f2c0e16ab386"
+  },
+  {
+    "id": "stanford_fetch_traj464",
+    "cut": 6,
+    "sha256": "8c0ec49765659afd92b78ed1272917f9ac865c72f6868cd13000a2f964bfb88b",
+    "instruction": "机械臂斜向左侧移动。",
+    "action_sha256": "e6fce109b6f0aa530fad5a1d931ea9bbf60c3b881f087c5448196c58d68ce67f"
+  },
+  {
+    "id": "stanford_fetch_traj96",
+    "cut": 6,
+    "sha256": "0ef83618b1702ade196927649330caadf60d63716f74221b1fac4be5d0a10b0f",
+    "instruction": "机械臂往左侧横移。",
+    "action_sha256": "68e5d2f64947d8b58f2e3721886a45c38cc3d02bbf8b64b4bc42a5581ad3bb05"
+  },
+  {
+    "id": "stanford_fetch_traj1167",
+    "cut": 6,
+    "sha256": "a390a53ea63cda22c76cb04947402a0d8df74f4a8943ff7db580289f11d699ad",
+    "instruction": "机械臂试着把玩偶往左推。",
+    "action_sha256": "be15dfdd6aee7f583aed1eacab3aa95b950fbdc150298f2e67f9cf8832ba92a7"
+  },
+  {
+    "id": "stanford_fetch_traj1662",
+    "cut": 6,
+    "sha256": "0af437ef70919dfa0a138934b3b5d3f3b707c01f363bf8481eb1a63db64ed44e",
+    "instruction": "机械臂试着朝镜头方向拨动玩偶。",
+    "action_sha256": "08bd9579849b0c5bd0482bb3de490fb1292ec47ff07301e07fe136a76f301fb0"
+  },
+  {
+    "id": "stanford_franka_traj4635",
+    "cut": 14,
+    "sha256": "936166f63b5d689cd11838bb84632ef42cce46913a1595664cfd1a309fda5f25",
+    "instruction": "机械臂往右移动并下探。",
+    "action_sha256": "4253a3cfdf3e9ba97972e54936d9d700d697ade00910caa858e562010fd9149f"
+  },
+  {
+    "id": "stanford_fetch_traj3263",
+    "cut": 6,
+    "sha256": "c2b1e3a10cfdc310fc699c3b9668bb069a25c2f9e13dad15896116b6905b93e4",
+    "instruction": "机械臂向右拨动玩偶。",
+    "action_sha256": "8453eb7c850a61d6e75a639e28d6ca0b839c04788d95957804e09a693053e896"
+  },
+  {
+    "id": "stanford_fetch_traj4487",
+    "cut": 6,
+    "sha256": "b9e898a25c848c421b41026932ea946a5c85278e39d5d613a97373e99e9939e9",
+    "instruction": "机械臂朝镜头方向移动。",
+    "action_sha256": "42ae9d4ca5c88a3c36da403ea8fbf6ca6aa30a6b7338a592370c346dd7e5d7e1"
+  },
+  {
+    "id": "stanford_franka_traj4539",
+    "cut": 14,
+    "sha256": "1e418e7334e5a53998a81497c365f3c2a4af5996d8f90cb47511117b955becc3",
+    "instruction": "机械臂向左移动并下探。",
+    "action_sha256": "2240883437d38ee9251e1be85a33b51fe21778e0feecf835c4b7019b1bf37e7e"
+  },
+  {
+    "id": "stanford_franka_traj554",
+    "cut": 14,
+    "sha256": "e5f1d3037704355ac96964d68a8d2fbaae06e77e5f157eb2c46be05ec73a9b30",
+    "instruction": "机械臂往左挪动并抬起夹爪。",
+    "action_sha256": "32752730dec652f9d23fa13ccf4ab76cea68e188fdda19cf82048560de3a808f"
+  },
+  {
+    "id": "stanford_fetch_traj4469",
+    "cut": 6,
+    "sha256": "f7c909f401a0de742aac66d07553da36b43cca2f1e465df7e748f76dbad28dc2",
+    "instruction": "机械臂试着把玩偶往镜头方向推。",
+    "action_sha256": "db529eff1c0fdb014bca16d2fb927860af56f0616b4a9ec6b9af1f6ecdd4ddd6"
+  },
+  {
+    "id": "stanford_fetch_traj947",
+    "cut": 6,
+    "sha256": "ce27510e243c7f9f25dc528a772d93e8ba57a8763186c4e684957db50cdbb3bd",
+    "instruction": "机械臂往右移动后折向左侧。",
+    "action_sha256": "8591bb87af55e714cdf6e085f437908d057ea540dbc319203ac8c50838c6ccac"
+  },
+  {
+    "id": "stanford_fetch_traj1163",
+    "cut": 6,
+    "sha256": "412d0c2caff18e5d50625c4ef946f2f53c76b97971d9749641d877973a0fe821",
+    "instruction": "机械臂往左侧横移。",
+    "action_sha256": "70d0d0b84f41ddaa7e82e95cccd687528922cd23356f1cc4eee8bdcfdfeaba73"
+  },
+  {
+    "id": "stanford_fetch_traj1246",
+    "cut": 6,
+    "sha256": "1f40d016bdbe69a7fe0f452cc52ff57d2cf54f2d6bb0738fa12a0b6836017295",
+    "instruction": "机械臂往左侧移动。",
+    "action_sha256": "5572bf5fb3e0550bee16694a7d5f8ebc45bca752740ea7399c7d68dc970cd3ce"
+  },
+  {
+    "id": "stanford_fetch_traj1407",
+    "cut": 6,
+    "sha256": "529dc76c51696cea631b71a6ef2af063e9443fc8c5794cb2ee535da7a0263e65",
+    "instruction": "机械臂向左推玩偶。",
+    "action_sha256": "3236f11d3423a4da6dd77950bf9e6ed7b603914b4540e10367d127bfb891e5cf"
+  },
+  {
+    "id": "stanford_franka_traj3804",
+    "cut": 14,
+    "sha256": "e08de4aa3b25ec86afca097c222bf596b41c3becfdd6f08c1bf9c3d9695395a3",
+    "instruction": "机械臂往左挪动夹爪。",
+    "action_sha256": "07c566dece37d39e95a9ec6cf3f0eddd430cd80e112c960bc51163a8460af77d"
+  },
+  {
+    "id": "stanford_fetch_traj1311",
+    "cut": 6,
+    "sha256": "f8a41d55ac09f088e005625d76ed3b990c6a9876aa3028142d2f12795e07861d",
+    "instruction": "机械臂试着把玩偶往左拨。",
+    "action_sha256": "4e9e818e5f583ea4ab094d42e48607220beae59e50797fef727213ca075a1d30"
+  },
+  {
+    "id": "stanford_fetch_traj2775",
+    "cut": 6,
+    "sha256": "9264e4e1d2e54920425d99ea6a1c95400d1f31be2ad7169277ff8a0af52360fb",
+    "instruction": "机械臂朝镜头方向移动。",
+    "action_sha256": "3a7756f8af661a3bd3f43f772c89aa2fe87e5d10d16d85732645c85419b060f3"
+  },
+  {
+    "id": "stanford_fetch_traj3312",
+    "cut": 6,
+    "sha256": "2068f670004ea45a258014ef9a378476123a0d45ff23f9760d8010382e706f8a",
+    "instruction": "机械臂在玩偶附近左右微调。",
+    "action_sha256": "75c55305f611b69a9150815d9a2a070416f38f9bd67d62f1e99186eff43cdc39"
+  }
+]

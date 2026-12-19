@@ -6,7 +6,8 @@
 
 本项目聚焦一个 **6 个月（24 周）闭环**的「代码智能体驱动的可执行物理世界与非视觉具身智能」研究与工程系统（详见 [docs/项目实施Pipeline.md](docs/项目实施Pipeline.md)）：
 
-- **核心流程**：自然语言任务描述 → 任务规范 → 闭源 Coding Agent 生成/修改固定 Schema 的可执行世界表示（EWR）及世界代码 → 编译为确定性物理环境 → 7 层自动验证（程序/状态/几何/物理/回放/奖励/任务可解性）→ 结构化失败诊断与最多 3 轮局部修复 → 沉淀至世界库与 Playbook 技能库（RSI Harness 版本迭代）→ 训练并评测**纯低维结构化状态输入**（无视觉图像）的具身策略（PPO/SAC + 可选 World Expert 状态预测辅助头）。
+- **核心流程（已升级合流至「真实视频前缀 + 少量语言提示 → 可交互 EWR」路线）**：真实视频前缀（严格截断在切点前，锚定几何与初态）+ 少量中文/英文意图提示（锚定任务目标）→ 多模态闭源 Coding Agent（支持 `direct-ewr` 直出或 `sol-bridge` 两阶段 Sol 3D 代理升格）生成/修改固定 6 字段可执行世界表示（EWR）→ 编译为确定性可交互 MuJoCo 物理环境（含 `capsule` 图元与 `condim="6"` 滚动阻尼）→ 7 层自动验证（程序/状态/几何/物理/回放/奖励/任务可解性）→ 结构化失败诊断与最多 3 轮局部修复 → 沉淀至世界库与 Playbook 技能库（RSI Harness 版本迭代）→ 训练并评测**纯低维结构化状态输入**（无视觉图像）的具身策略（PPO/SAC + 可选 World Expert 状态预测辅助头）。
+- **代码合流现状**：原独立目录 `harness_sol_base_v1_4_intent20/` 已拆解合并入主仓统一包结构——重复的 `adapter`/`cache` 已消除并统一收口到 `adapters/`（原生支持多模态图文消息、原子磁盘缓存、`gpt-6.2-sol` 协议、`PrefixReuseAdapter` 和 `HttpJournal`），`trajectory_harness/`（28 模块）与 `benchmarks/video_manifests/`（`dev20.json` / `intent20.json` / `dev20_palm.json`）已纳入主仓，核心桥接器位于 `ewr/video_bridge.py` 与 `harness/video_pipeline.py`。
 - **第一阶段聚焦 3 类刚体操作模板**：`Push`、`PickPlace`、`Drawer`（复杂任务由已验证的简单机制组合）。
 - **7 个标准世界运行时接口**：`reset(seed)`、`step(action)`、`get_state()`、`get_policy_observation()`、`check_invariants()`、`is_success()` / `is_failure()`、`replay(trace)`。
 - **核心实验矩阵（E1–E7）**：模型选型（E1，18 个任务 × 3 次，主指标 `Cost per Valid World`）、RSI 组件消融（E2）、生成方式对比（E3）、EWR 表示对比（E4）、训练环境对比（E5）、World Expert 状态预测消融（E6）、经验迁移（E7）。
@@ -25,8 +26,9 @@
    - **强制架构要求**：所有模型调用必须经过统一的 `ModelProviderAdapter` 抽象层，严禁上层 Harness 直接耦合特定厂商 SDK。
    - **审批前开发方式**：使用 `FixtureMockAdapter`（预设 7 类报错→修复夹具单测全闭环）、`ManualBridgeAdapter`（导出完整 Prompt 人工桥接小测）和 `ResponseCache`（落盘缓存防重复计费）；成员 A 提前启动人工 3 模板上的 PPO/SAC 基线（E5 对照组），保证审批期间**零停工**。
 4. **不可违背的科研防作弊红线**：
+   - **严禁后缀帧泄题**：真实视频前缀必须通过 FFmpeg `trim=end_frame=<prefix_frames>` 严格截断解码，切点之后的未来后缀帧严禁输入模型。
    - **审测分离**：禁止在同一晋级轮次内同时修改世界生成器并放宽验证器阈值；隐藏集与验证器阈值由成员 A 冻结审计。
-   - **严禁观察状态泄漏**：`get_policy_observation()` 禁止暴露 `object_id`、`world_template_id`、`is_success` 等泄漏字段。
+   - **严禁观察状态泄漏**：`get_policy_observation()` 禁止暴露 `object_id`、`world_template_id`、`is_success`、`source_video`、`video_id`、`intent_prompt` 等泄漏字段。
    - **确定性回放**：同一版本、seed 与动作序列在 100 个 seed 上回放一致率不低于 `99%`（核心状态数值误差 `< 1e-12`）。
 
 ## 3. 本机环境与已验证资产

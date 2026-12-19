@@ -26,6 +26,8 @@ def _object_half_z(shape: str, size: list[float]) -> float:
         return float(size[2])
     if shape == "sphere":
         return float(size[0])
+    if shape == "capsule":
+        return float(size[0]) + float(size[1])
     return float(size[1])
 
 

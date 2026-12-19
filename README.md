@@ -1,175 +1,169 @@
-# 新荷计划：代码智能体驱动的可执行物理世界与非视觉具身智能（Harness v0/v1）
+# 新荷计划：真实视频前缀 + 少量语言提示驱动的可执行物理世界与非视觉具身智能（Unified Harness v1.4）
 
-本项目围绕 **“自然语言任务描述 → 可执行世界表示（EWR）→ 确定性 MuJoCo 物理编译 → 7 层自动验证与局部修复 → JSON Diff Playbook 沉淀与版本晋级”** 构建研究与工程闭环，目标是在 **纯低维结构化状态输入（无视觉图像）** 下训练与评测具身操作策略。
+本项目已全面切换并合流至 **“真实视频前缀（锚定几何与初态）+ 少量语言意图（锚定任务目标）→ 可交互 6 字段可执行世界表示（EWR）→ 确定性 MuJoCo 物理编译 → 7 层自动验证与局部修复 → Playbook/RSI 版本晋级 → 非视觉具身策略训练”** 统一架构。
 
-当前仓库已完成 **无 API 阶段四大工程板块（P0–P4 工程基建收口）**：具备 21 个去重独立任务、零费用网页人工桥接与中转站加固适配器、100-seed 确定性回放压测、JSON Diff 跨任务 Playbook 与 $H_t \to H_{t+1}$ 晋级门禁、E3/E4 消融实验开关以及结构多样性统计。
-
----
-
-## 零、一分钟大白话看懂本项目
-
-如果觉得上面术语有点绕，可以用 **“让 AI 当物理考场搭建师”** 来理解整个系统：
-
-- **我们想解决什么问题？**
-  训练机器人操作（比如推木块、抓放方块、拉抽屉、绕过障碍物），传统做法靠人工一个一个写仿真场景，既慢又容易偏科。本项目让大模型根据一句话任务描述（例如 *“把桌上的红方块绕过挡板推到右边”*），自动搭建出可运行的 **MuJoCo 3D 物理考场**，用来批量训练和评测机器人策略。
-
-- **为什么不让大模型直接写 Python 仿真代码，而要设计 `EWR`？**
-  直接写自由代码很容易出现“方块卡进桌子里”“目标点飞到机械臂够不到的地方”“一运行就数值爆炸”甚至“把答案字段直接写进机器人观测里作弊”。因此我们规定了一张 **固定 6 栏位的标准物理图纸（EWR）**——大模型只需填好图纸里的物体、关系、物理参数、任务目标和观测字段，剩下的 MuJoCo 编译与运行全由确定性引擎接管（同时仓库也保留了自由代码对照组 `E4` 来做对比实验）。
-
-- **核心组件通俗对照表**：
-
-| 专业名词 | 一句话大白话解释 |
-| --- | --- |
-| **EWR（可执行世界表示）** | 固定格式的 **“物理考场标准图纸”**（规定桌面、物体、机械臂、动力学、任务和观测），保证生成结果可控、可比、好修复。 |
-| **7 层自动验证器** | 考场上线前的 **“7 道全自动安检 + 试考官”**：依次查语法能否编译、数值有没有 NaN、物体有没有穿模或够不着、物理稳不稳定、同一动作回放 100 次是否丝毫不差、机器人观测有没有偷看答案，以及随机乱动不会蒙过关但脚本专家一定能通关。 |
-| **Harness 主循环** | 负责 **“派题 → 收图纸 → 送安检 → 报错打回修改（最多 3 轮）→ 合格入库”** 的自动调度工头。 |
-| **Playbook 错题本 & RSI** | 每当系统把一个“穿模”或“越界”的废考场修好，它会自动对比修改前后的 JSON 差异，提炼出一条通用避坑经验记进 `playbook.json`；下次做新题时先翻错题本，越做越准。 |
-| **版本晋级门禁（`promote.py`）** | 相当于 **“严谨的考核委员会”**：只有新版本在隐藏难题上的成功率显著提升或成本明显下降、旧题不退步、且没有偷改安检门槛时，才允许正式升级，并随机抽查 >= 20% 的世界供人工复核。 |
-| **非视觉具身智能** | 训练机器人策略时不喂相机图像像素，只喂低维物理状态（夹爪坐标、速度、物体位置、任务阶段），方便干净地验证“自动生成的物理世界到底有没有用”。 |
-| **为什么没买 API 也能跑通？** | 我们做了两套零费用替身：`mock`（自动模拟犯错并修复，跑通全链路测试）和 `manual`（把题目导出成文件，你可以复制到网页免费大模型再贴回 JSON）。等学校经费/中转站 API 到位，只需填两个环境变量就能无缝切到真实大模型跑实验。 |
+原独立实验仓 `harness_sol_base_v1_4_intent20` 已完整拆解并合流至本仓库统一结构，彻底消除了重复的 `adapter`/`cache` 代码，同时保留了：
+- 面向真实视频前缀（如 RoboNet Dev20 + Intent20）的 **`direct-ewr`（多模态直出可交互 EWR）** 与 **`sol-bridge`（两阶段 Sol 3D 代理 → 可交互 EWR 升格）** 两条对接流水线；
+- 原 Sol v1.4 视频轨迹预测与 `intent20` vs `blind20` 配对评测脚本（`scripts/run_sol_video.py`、`scripts/compare_intent.py`）；
+- 原纯文字任务基准与 43 项回归测试（用于验证器回归与“纯文字 vs 视频前缀+意图”消融对比）。
 
 ---
 
-## 一、工作目录结构与模块职责
+## 一、大白话看懂新路线架构
+
+- **为什么改走「真实视频前缀 + 少量语言提示」？**
+  仅靠纯语言让大模型凭空编造 3D 物体尺寸、桌面布局、相机视角和物理参数非常困难；而只给真实视频前缀又存在未来意图不明确的问题。新路线用**真实视频前缀（严格截断在切点之前，绝不泄露未来帧）**锚定场景几何与初始状态，用**一句简短动作意图**（如 *“机械臂试着把玩偶往左推。”*）锚定任务目标，再编译成**可交互、可 `reset/step` 训练 RL 策略的 MuJoCo 物理世界**。
+
+- **两条对接流水线（统一收敛到 6 字段 EWR + 7 层验证 + RSI）**：
+  1. **`direct-ewr`（多模态直出路线）**：FFmpeg 严格只解码真实视频前缀帧 + 一句中文/英文意图 + Playbook 错题本 → 统一多模态适配器直接输出 6 字段 `EWR` → 子进程沙箱 7 层验证 → 失败诊断局部修复（最多 3 轮）→ JSON Diff 沉淀进 `playbook.json` → 落盘 `world_bank_video/`。
+  2. **`sol-bridge`（两阶段 Sol → EWR 融合路线）**：阶段 1 调用合并后的 `trajectory_harness`（含留出 2 帧随堂回测、单字段修补锁和切点意图续写）从真实视频前缀重建 3D 代理 `model.json`（也可直接复用已有 Sol 运行目录，0 额外 API 费用）→ 阶段 2 由 `ewr/video_bridge.py` 确定性升格为可交互 6 字段 `EWR`（自动处理坐标系归一化、平放 `capsule`/`sphere` 滚动阻尼 `condim="6"`、防穿模落桌与非平凡目标计算）→ 走同一套 7 层自动验证 + 诊断修复 + Playbook/RSI 闭环。
+
+---
+
+## 二、统一工作目录结构
 
 ```text
-xinhe-harness-v0\              # 本地工作目录为 D:\新荷计划\；分享压缩包已剔除 .venv 与缓存
-├── pyproject.toml             # 工程配置与依赖声明（CPython 3.12 + MuJoCo 4.0.1 + Pydantic + Pytest）
-├── .venv\                     # [本地按需生成] 基于 uv 构建的 Python 3.12 独立虚拟环境（未打入分享包）
-├── GEMINI.md                  # 项目背景记忆与科研红线约束
-├── docs\                      # 项目总方案、环境记录与 24 周双人协作分工文档
-├── ewr\                       # [共享契约] 固定 6 顶层字段 EWR Schema、多阶段 TaskStage、校验与序列化
-├── benchmarks\                # 分层任务集与切分清单
-│   ├── loader.py              # StageSpec / TaskSpec 加载器与 load_selection_tasks()
-│   ├── splits.yaml            # smoke / selection_dev / regression / hidden / hard 分组清单
-│   ├── tasks\                 # 首批 5 个冒烟任务（01–05）
-│   ├── selection_tasks\       # 15 个公开选型任务（01–06 新建、07–12 六类故障修复、13–15 多阶段）
-│   ├── hidden_tasks\          # 3 个锁定隐藏组合任务（16–18，仅用于泛化验收）
-│   └── hard_tasks\            # 3 个 L2/L3 难题（19 跨挡板抓放、20 双块堆叠、21 绕障两阶段推物）
-├── sim\                       # [成员 A 主责] EWR→MJCF 编译器、7 个标准世界接口、模板与专家/随机策略
-├── validators\                # [A/B 协同] 7 层自动验证流水线、7 类错误诊断器与沙箱 CLI
-├── adapters\                  # [成员 B 主责] 统一模型适配层与费用保护
-│   ├── base.py                # ModelProviderAdapter 抽象基类与 BudgetExceededError 硬熔断
-│   ├── json_utils.py          # Markdown 代码块与冗余解释文本剥离提取（extract_json_text）
-│   ├── cache.py               # 基于 (model, prompt_hash, seed) 的磁盘 ResponseCache
-│   ├── mock_adapter.py        # FixtureMockAdapter（覆盖全部 21 任务及 6 类故障夹具）
-│   ├── manual_bridge_adapter.py # ManualBridgeAdapter（零费用导出 Prompt 到本地并导入网页端回复）
-│   └── openai_adapter.py      # OpenAICompatibleAdapter（中转站参数自动降级重试 + 按模型单价计费）
-├── harness\                   # [成员 B 主责] RSI 调度、晋级门禁与 E4 对照沙箱
-│   ├── sandbox.py             # 子进程安全沙箱（EWR 隔离验证）
-│   ├── free_code_baseline.py  # [E4] 自由 Python 代码对照沙箱（AST 安全拦截 + 同口径 7 层验证）
-│   ├── playbook.py            # PlaybookStore（JSON Diff 规则提炼 + none/task_local/cross_task 检索）
-│   ├── promote.py             # H_t -> H_{t+1} 版本晋级考核与 20% 人工抽查清单生成器
-│   ├── world_bank.py          # 验证世界资产落盘
-│   └── run.py                 # 主调度 CLI（支持 E1–E4 全参数开关与 --summary-json 导出）
-├── scripts\                   # 压测与离线统计脚本
-│   ├── verify_replay_100_seeds.py # 100-seed 确定性回放压测脚本
-│   └── analyze_world_diversity.py # 世界库结构多样性统计与香农熵报告脚本
-├── demos\                     # MuJoCo 离线渲染演示、一键摘要与实时 3D 交互查看
-├── tests\                     # 单元测试与端到端闭环测试（43 项用例）
-├── logs\                      # 压测报告与多样性统计 JSON 输出目录
-├── world_bank\                # 15 个公开选型任务验证通过后落盘的世界资产
-├── world_bank_hidden\         # 3 个隐藏组合任务验证结果（独立隔离存储）
-├── world_bank_hard\           # 3 个 L2/L3 难题验证结果
-└── playbook.json              # 自动沉淀的 6 条“失败症状 → 修复经验”错题本
+D:\新荷计划\
+├── pyproject.toml                   # 统一工程配置与依赖（MuJoCo 4.0.1 / Pydantic / OpenAI / Pillow / FFmpeg / Pytest）
+├── GEMINI.md                        # 项目记忆、架构决策与科研防作弊红线
+├── docs\                            # 项目总方案、环境记录与 24 周双人协作计划
+├── adapters\                        # [统一多模态适配层，已消除重复实现]
+│   ├── base.py                      # ModelProviderAdapter（支持图文混排 messages）+ extract_message_text + 费用熔断
+│   ├── cache.py                     # 原子临时文件落盘的磁盘 ResponseCache（多模态消息哈希防重复计费）
+│   ├── reuse.py                     # PrefixReuseAdapter（跨版本只读缓存复用）+ HttpJournal（HTTP 脱敏审计日志）
+│   ├── openai_adapter.py            # 唯一 OpenAI 兼容适配器（支持 gpt-6.2-sol/gpt-6-luna 协议、参数降级重试、单价计费）
+│   ├── manual_bridge_adapter.py     # 零费用网页人工桥接（自动将多模态 base64 帧导出为本地 .jpg 附件）
+│   ├── mock_adapter.py              # FixtureMockAdapter（同时支持真实视频前缀任务与旧文字基准单测）
+│   └── json_utils.py                # Markdown 代码块剥离清洗
+├── ewr\                             # [共享可执行世界契约与视频桥接层]
+│   ├── schema.py                    # 固定 6 字段 EWR（支持 box/sphere/cylinder/capsule 与非泄漏 source_video 元数据）
+│   ├── serialization.py             # JSON 序列化、Schema 导出与内容哈希
+│   └── video_bridge.py              # 真实视频前缀 FFmpeg 编码器 + Sol 3D 代理 -> 可交互 EWR 确定性升格器
+├── trajectory_harness\              # [合流后的 Sol v1.4 视频前缀轨迹与 3D 代理重建包，共 28 模块]
+│   ├── loop.py / plans.py / intent.py / dynamics.py / pushing.py / replay.py / media.py ...
+├── sim\                             # MuJoCo 编译器（支持 condim=6 滚动阻尼）、7 标准世界接口、脚本专家与模板
+├── validators\                      # 7 层自动验证流水线（含四元数朝向精确高度检测、零状态泄漏、100-seed 回放）
+├── harness\                         # 统一闭环调度引擎
+│   ├── video_pipeline.py            # 新路线主引擎：real video prefix + intent -> direct-ewr / sol-bridge -> RSI
+│   ├── run.py                       # 统一 CLI（--input-mode video-intent / text）
+│   ├── sandbox.py / free_code_baseline.py / playbook.py / promote.py / world_bank.py
+├── benchmarks\
+│   ├── video_manifests\             # 真实视频清单：dev20.json / intent20.json / dev20_palm.json / Sol_Dev20_instructions.csv
+│   ├── video_tasks.py               # VideoTaskSpec + load_intent20_video_tasks + make_custom_video_task
+│   ├── loader.py / splits.yaml      # 保留旧纯文字任务集（regression / ablation）
+│   └── tasks\ / selection_tasks\ / hidden_tasks\ / hard_tasks\
+├── scripts\
+│   ├── run_sol_video.py             # 原 Sol v1.4 Intent20 真实视频批跑入口（已切换统一 adapters）
+│   ├── compare_intent.py            # intent20 vs blind20 / v1.4 配对评测脚本
+│   ├── verify_replay_100_seeds.py   # 100-seed 确定性回放压测
+│   └── analyze_world_diversity.py   # 世界库结构多样性统计
+└── tests\                           # 全量统一测试套件（含 43 项主仓测试 + 51 项 trajectory 测试 + 4 项视频融合测试）
+    ├── test_video_prefix_pipeline.py
+    └── trajectory\                  # 迁移自原 harness_sol_base_v1_4_intent20 的 6 组完整回归测试
 ```
 
 ---
 
-## 二、P0–P4 工程进度与核心实测结果
+## 三、常用命令速查（PowerShell）
 
-| 阶段 | 核心内容 | 当前状态 | 关键验证数据 |
-| --- | --- | --- | --- |
-| **P0 契约冻结** | 固定 6 字段 `EWR`、`TaskStage`、7 个世界接口、`ModelProviderAdapter` | ✅ 已完成 | 覆盖 21 个独立任务与 6 类故障 |
-| **P1 物理与验证** | MuJoCo 编译、3 模板+复合/障碍任务、7 层严格验证、Demo 渲染 | ✅ 已完成 | 100-seed 压测 **2100/2100 (100.00%)**，`qpos`/`qvel` 误差 `0.000e+00` |
-| **P2 模型适配层** | `FixtureMockAdapter`、`ManualBridgeAdapter`、`OpenAICompatibleAdapter` 加固 | ✅ 已完成 | 支持 Markdown 剥离、`seed`/`response_format` 降级重试与按模型计费 |
-| **P3 RSI 引擎** | JSON Diff 规则自动提炼、3 种 Playbook 检索模式、$H_t \to H_{t+1}$ 晋级门禁 | ✅ 已完成 | 支持 Hash 校验、隐含集提升/成本下降门禁与 20% 抽查清单 |
-| **P4/E3/E4 基建** | `--strategy`（E3 三策略）、`--representation free-code`（E4）、结构多样性统计 | ✅ 已完成 | 21 世界涵盖 **11 种唯一结构签名**，香农熵 **2.1743**（归一化 **0.9068**） |
-
-- **全量自动化测试**：`.\.venv\Scripts\python.exe -m pytest -v` 共 **43 项用例全部通过**。
-- **100-seed 确定性回放压测**：[replay_100_seeds_report.json](logs/replay_100_seeds_report.json) — 21 个世界 × 100 独立随机种子 = **2100/2100（100.00%）** 连续状态误差 `< 1e-12` 且离散结果完全一致。
-- **21 个世界结构多样性统计**：[world_diversity_report.json](logs/world_diversity_report.json) — 模板分布 `push=7, pick_place=7, drawer=4, composite=3`，静态障碍物世界 `2/21 (9.5%)`，多阶段世界 `7/21 (33.3%)`，质量 `0.18–2.0 kg`，滑动摩擦 `0.35–1.30`。
-
----
-
-## 三、CLI 参数速查与常用命令（PowerShell）
-
-### `python -m harness.run` 核心参数速查表
-
-| 参数 | 可选值 | 默认值 | 用途说明 |
-| --- | --- | --- | --- |
-| `--adapter` | `mock` / `manual` / `openai` | `mock` | 选择本地夹具、零费用网页人工桥接或 OpenAI 兼容中转站 |
-| `--prompt-mode` | `structured` / `natural` | `structured` | `natural` 隐藏精确坐标与故障提示，防止真实大模型泄题 |
-| `--playbook-mode` | `none` / `task_local` / `cross_task` | `task_local` | 实验 E2/E7：控制不注入、同模板注入或跨任务迁移规则检索 |
-| `--strategy` | `one-shot` / `best-of-3` / `iterative-repair` | `iterative-repair` | 实验 E3：对比单次生成、独立采样 Best@3 与诊断修复闭环 |
-| `--representation` | `ewr` / `free-code` | `ewr` | 实验 E4：对比固定 EWR Schema 与 AST+子进程沙箱自由 Python 代码 |
-| `--max-cost-usd` | 浮点数（如 `1.0`） | `1.0` | 费用硬熔断上限（触发 `BudgetExceededError`） |
-| `--summary-json` | 文件路径 | `None` | 导出含 `Pass@1`、`Valid Rate`、`Cost/Valid` 与 `validator_sha256` 的摘要 JSON |
-
-### 1. 首次解压后的环境初始化
+### 1. 运行全量统一自动化测试
 
 ```powershell
-# 若本机尚未安装 uv，可先执行：winget install astral-sh.uv
-uv venv --python 3.12 .venv
-uv pip install --python .venv\Scripts\python.exe -e .
-
-# （可选）如需重新渲染 demos\outputs\ 中的 MP4/GIF 视频与对比图，再补装渲染依赖：
-uv pip install --python .venv\Scripts\python.exe pillow imageio imageio-ffmpeg
-```
-
-### 2. 日常测试、压测、多样性统计与 RSI 晋级命令
-
-```powershell
-# 1. 运行全量 43 项单元测试与端到端测试
+# 运行全部 98 项单元测试与端到端测试（主仓 + trajectory_harness + 视频前缀融合闭环）
 .\.venv\Scripts\python.exe -m pytest -v
 
-# 2. 运行 100-seed 确定性回放压测（生成 logs\replay_100_seeds_report.json）
+# 仅快速验证新路线（真实视频前缀编码 + Sol->EWR 7层验证 + direct-ewr / sol-bridge 闭环）
+.\.venv\Scripts\python.exe -m pytest tests/test_video_prefix_pipeline.py -v
+```
+
+### 2. 新路线主入口：`python -m harness.run --input-mode video-intent`
+
+```powershell
+# (A) 离线 Mock 快速演练 Intent20 真实视频任务清单（验证 EWR 生成 -> 7 层沙箱 -> Playbook -> WorldBank）
+.\.venv\Scripts\python.exe -m harness.run `
+  --input-mode video-intent `
+  --adapter mock `
+  --limit 5 `
+  --summary-json logs\video_mock_summary.json
+
+# (B) 接入真实 RoboNet 视频目录 + 真实多模态闭源模型（direct-ewr 模式）
+$env:OPENAI_BASE_URL = "https://llm-api.net/v1"
+$env:OPENAI_API_KEY  = "你的真实API_KEY"
+$env:OPENAI_MODEL    = "gpt-6.2-sol"   # 或 gpt-4o / gemini-2.5-pro / claude-sonnet-4
+
+.\.venv\Scripts\python.exe -m harness.run `
+  --input-mode video-intent `
+  --video-pipeline direct-ewr `
+  --video-root ..\robonet_sampler_split `
+  --require-video-file `
+  --adapter openai `
+  --playbook-mode cross_task `
+  --max-rounds 3 `
+  --max-cost-usd 1.0 `
+  --summary-json logs\video_direct_ewr_summary.json
+
+# (C) 两阶段 Sol->EWR 融合模式（可复用已跑完的 Sol runs\intent20 目录，零额外 LLM 费先做确定性升格 + 7 层验证）
+.\.venv\Scripts\python.exe -m harness.run `
+  --input-mode video-intent `
+  --video-pipeline sol-bridge `
+  --video-root ..\robonet_sampler_split `
+  --sol-runs-dir runs\intent20 `
+  --adapter openai `
+  --max-rounds 3 `
+  --summary-json logs\video_sol_bridge_summary.json
+
+# (D) 任意单个本地真实 .mp4 视频前缀 + 一句中文意图快速建世界
+.\.venv\Scripts\python.exe -m harness.run `
+  --video-file "D:\path\to\real_robot_clip.mp4" `
+  --intent "机械臂试着把玩偶往左推。" `
+  --prefix-frames 6 `
+  --adapter openai `
+  --max-cost-usd 0.5
+```
+
+### 3. 运行 Sol v1.4 Intent20 视频轨迹推演与配对对照
+
+```powershell
+# 查看 20 条真实视频切点与中文意图计划
+.\.venv\Scripts\python.exe scripts\run_sol_video.py --plan --data-dir ..\robonet_sampler_split
+
+# 跑 intent20 有指令组 & blind20 无指令对照组
+.\.venv\Scripts\python.exe scripts\run_sol_video.py --data-dir ..\robonet_sampler_split --retry-invalid --budget 1
+.\.venv\Scripts\python.exe scripts\run_sol_video.py --data-dir ..\robonet_sampler_split --blind --retry-invalid --budget 1
+
+# 生成配对对照指标（掌心 ADE / 六查询点 ADE / 回退数）
+.\.venv\Scripts\python.exe scripts\compare_intent.py
+```
+
+### 4. 零费用网页人工桥接（支持多模态视频帧自动导出）
+
+```powershell
+# 自动把采样后的视频前缀帧导出为 .cache\manual_bridge\*_frame_01.jpg，并生成精简 Markdown Prompt
+.\.venv\Scripts\python.exe -m harness.run `
+  --input-mode video-intent `
+  --video-root ..\robonet_sampler_split `
+  --adapter manual `
+  --limit 1
+```
+
+### 5. 保留的纯文字基线、100-seed 压测与 RSI 晋级门禁
+
+```powershell
+# 纯文字对照实验（用于 video-intent vs text-only 消融）
+.\.venv\Scripts\python.exe -m harness.run --input-mode text --adapter mock --summary-json logs\text_summary.json
+
+# H_t -> H_{t+1} 版本晋级考核（支持审测分离 SHA-256 校验与 20% 人工抽查清单）
+.\.venv\Scripts\python.exe -m harness.promote --baseline logs\summary_a.json --candidate logs\summary_b.json --world-bank-dir world_bank_video --output-dir logs\promotion
+
+# 100-seed 确定性回放压测与多样性统计
 .\.venv\Scripts\python.exe scripts\verify_replay_100_seeds.py --num-seeds 100
-
-# 3. 统计世界库结构多样性（生成 logs\world_diversity_report.json）
 .\.venv\Scripts\python.exe scripts\analyze_world_diversity.py
-
-# 4. 零费用网页大模型人工演练（导出 Prompt 到 .cache\manual_bridge\ 并等待回填 JSON）
-.\.venv\Scripts\python.exe -m harness.run --adapter manual --prompt-mode natural --tasks-dir benchmarks\tasks --max-rounds 3
-
-# 5. 运行 E3 三策略消融示例 & 导出摘要 JSON
-.\.venv\Scripts\python.exe -m harness.run --adapter mock --strategy one-shot --summary-json logs\summary_oneshot.json
-.\.venv\Scripts\python.exe -m harness.run --adapter mock --strategy iterative-repair --playbook-mode cross_task --summary-json logs\summary_iter.json
-
-# 6. 运行 H_t -> H_{t+1} 版本晋级考核与 20% 人工抽查清单生成
-.\.venv\Scripts\python.exe -m harness.promote --baseline logs\summary_oneshot.json --candidate logs\summary_iter.json --world-bank-dir world_bank --output-dir logs\promotion
-
-# 7. 启动 MuJoCo 实时 3D 交互演示与查看离线渲染成果
-.\.venv\Scripts\python.exe demos\run_live_showcase.py
-.\.venv\Scripts\python.exe demos\view_interactive.py --task pick_over_barrier --loop
-.\.venv\Scripts\python.exe demos\render_mujoco_demos.py
 ```
 
 ---
 
-## 四、接入真实闭源模型 API（中转站 / 校内网关 / 官方）
+## 四、科研防作弊与安全红线（新路线升级版）
 
-配置中转站环境变量后，即可在 `--prompt-mode natural` 防泄题模式下直接启动真实模型 E1/E2/E3/E4 实验：
-
-```powershell
-$env:OPENAI_BASE_URL = "https://你的中转站地址/v1"
-$env:OPENAI_API_KEY  = "sk-你的真实API_KEY"
-$env:OPENAI_MODEL    = "你的目标模型名"   # 内置 GPT/Claude/Gemini/DeepSeek 单价表，也可用 OPENAI_INPUT_COST_PER_1M 覆盖
-
-# 示例：在 15 个公开选型任务上启动跨任务 Playbook + 迭代修复 + 防泄题评测
-.\.venv\Scripts\python.exe -m harness.run `
-  --adapter openai `
-  --prompt-mode natural `
-  --playbook-mode cross_task `
-  --strategy iterative-repair `
-  --tasks-dir benchmarks\selection_tasks `
-  --max-rounds 3 `
-  --max-cost-usd 1.0 `
-  --summary-json logs\selection_openai_summary.json
-```
-
-### 科研防作弊与安全红线
-
-1. **审测分离**：严禁在同一迭代轮次内同时修改世界生成器和放宽 `validators/pipeline.py` 阈值（`harness/promote.py` 通过 SHA-256 强制校验）。
-2. **零状态泄漏**：`get_policy_observation()` 禁止输出 `object_id`、`world_template_id`、`is_success`、`is_failure`、`task_id`、`ewr_hash`、`seed`、`template`。
-3. **费用硬熔断与缓存**：`ResponseCache` 对相同 `(model, prompt_hash, seed)` 零计费命中；`--max-cost-usd` 达到预算上限时立即熔断中止。
+1. **严禁后缀帧泄题**：`ewr/video_bridge.py` 复用 `trajectory_harness/media.py` 的 FFmpeg `trim=end_frame=<prefix_frames>` 严格截断解码，切点之后的真实后缀帧绝不进入模型上下文。
+2. **零观察状态泄漏**：`TaskConfig.source_video` 仅用于追溯视频来源与意图元数据，严禁进入 `get_policy_observation()`；`FORBIDDEN_OBS_FIELDS` 已新增封禁 `source_video`、`video_id`、`intent_prompt`。
+3. **审测分离与费用硬熔断**：`harness/promote.py` 通过 `validators/pipeline.py` SHA-256 防止私改验证门槛；`ResponseCache` 使用原子落盘防并发/中断损坏，`--max-cost-usd` 触发即硬熔断。

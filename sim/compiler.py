@@ -22,13 +22,14 @@ def _add_rigid_object(worldbody: ET.Element, obj: RigidObject) -> None:
     if obj.movable:
         ET.SubElement(body, "freejoint", name=f"joint_{obj.name}")
 
+    condim = "6" if (obj.shape in {"sphere", "capsule", "cylinder"} and obj.friction[2] > 0.001) else "4"
     geom_attrs: dict[str, str] = {
         "name": f"geom_{obj.name}",
         "type": obj.shape,
         "size": _fmt(obj.size),
         "mass": f"{obj.mass:.6g}",
         "friction": _fmt(obj.friction),
-        "condim": "4",
+        "condim": condim,
         "solref": "0.004 1",
         "solimp": "0.95 0.99 0.001",
         "rgba": _fmt(obj.rgba),

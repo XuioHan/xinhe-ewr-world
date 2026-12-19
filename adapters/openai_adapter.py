@@ -20,6 +20,8 @@ MODEL_PRICING_PER_1M: dict[str, tuple[float, float]] = {
     "gpt-4o": (2.50, 10.00),
     "gpt-4.1-mini": (0.40, 1.60),
     "gpt-4.1": (2.00, 8.00),
+    "gpt-6-luna": (0.50, 1.50),
+    "gpt-6.2-sol": (0.50, 1.50),
     "o3-mini": (1.10, 4.40),
     "claude-3-5-sonnet": (3.00, 15.00),
     "claude-3-7-sonnet": (3.00, 15.00),
@@ -56,6 +58,9 @@ class OpenAICompatibleAdapter(ModelProviderAdapter):
         input_cost_per_1m: float | None = None,
         output_cost_per_1m: float | None = None,
         cache: ResponseCache | None = None,
+        max_retries: int = 2,
+        timeout: float | None = None,
+        http_client: Any = None,
     ) -> None:
         super().__init__(max_cost_usd=max_cost_usd)
         self.base_url = base_url if base_url is not None else os.environ.get("OPENAI_BASE_URL", "")
@@ -81,9 +86,13 @@ class OpenAICompatibleAdapter(ModelProviderAdapter):
                 "OPENAI_API_KEY is not set. Configure OPENAI_BASE_URL and OPENAI_API_KEY before using OpenAICompatibleAdapter."
             )
 
-        client_kwargs: dict[str, Any] = {"api_key": self.api_key}
+        client_kwargs: dict[str, Any] = {"api_key": self.api_key, "max_retries": max_retries}
         if self.base_url:
             client_kwargs["base_url"] = self.base_url
+        if timeout is not None:
+            client_kwargs["timeout"] = timeout
+        if http_client is not None:
+            client_kwargs["http_client"] = http_client
         self._client = OpenAI(**client_kwargs)
 
     def _estimate_cost(self, prompt_tokens: int, completion_tokens: int) -> float:
@@ -124,7 +133,7 @@ class OpenAICompatibleAdapter(ModelProviderAdapter):
     def generate(
         self,
         role: str,
-        messages: list[dict[str, str]],
+        messages: list[dict[str, Any]],
         json_schema: dict[str, Any] | None,
         max_tokens: int,
         budget_cap: float,
@@ -139,7 +148,7 @@ class OpenAICompatibleAdapter(ModelProviderAdapter):
         self.check_budget(budget_cap)
         start = time.perf_counter()
 
-        req_messages = list(messages)
+        req_messages: list[dict[str, Any]] = list(messages)
         if json_schema is not None:
             schema_note = (
                 "Return ONLY valid JSON matching this JSON Schema:\n"
@@ -147,14 +156,23 @@ class OpenAICompatibleAdapter(ModelProviderAdapter):
             )
             req_messages = [{"role": "system", "content": schema_note}, *req_messages]
 
-        req_kwargs: dict[str, Any] = {
-            "model": self.model,
-            "messages": req_messages,
-            "max_tokens": max_tokens,
-            "temperature": 0.0,
-            "seed": seed,
-            "response_format": {"type": "json_object"},
-        }
+        if self.model in {"gpt-6-luna", "gpt-6.2-sol"}:
+            req_kwargs: dict[str, Any] = {
+                "model": self.model,
+                "messages": req_messages,
+                "max_completion_tokens": max_tokens,
+                "reasoning_effort": "low",
+                "response_format": {"type": "json_object"},
+            }
+        else:
+            req_kwargs = {
+                "model": self.model,
+                "messages": req_messages,
+                "max_tokens": max_tokens,
+                "temperature": 0.0,
+                "seed": seed,
+                "response_format": {"type": "json_object"},
+            }
         completion, dropped_params = self._call_with_degradation(req_kwargs)
         elapsed_ms = (time.perf_counter() - start) * 1000.0
 
@@ -164,7 +182,6 @@ class OpenAICompatibleAdapter(ModelProviderAdapter):
         prompt_tokens = int(getattr(usage, "prompt_tokens", 0) or 0)
         completion_tokens = int(getattr(usage, "completion_tokens", 0) or 0)
         cost_usd = self._estimate_cost(prompt_tokens, completion_tokens)
-        self.record_cost(cost_usd, budget_cap)
 
         parsed: dict[str, Any] | None = None
         try:
@@ -187,7 +204,9 @@ class OpenAICompatibleAdapter(ModelProviderAdapter):
                 "role": role,
                 "base_url": self.base_url,
                 "dropped_params": dropped_params,
+                "finish_reason": getattr(completion.choices[0], "finish_reason", None),
             },
         )
         self.cache.put(cache_key, resp)
+        self.record_cost(cost_usd, budget_cap)
         return resp

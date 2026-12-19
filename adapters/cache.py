@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any
 
 from adapters.base import AdapterResponse
@@ -20,7 +22,7 @@ class ResponseCache:
     @staticmethod
     def compute_key(
         model: str,
-        messages: list[dict[str, str]],
+        messages: list[dict[str, Any]],
         json_schema: dict[str, Any] | None,
         seed: int,
     ) -> str:
@@ -45,4 +47,14 @@ class ResponseCache:
 
     def put(self, key: str, response: AdapterResponse) -> None:
         path = self.cache_dir / f"{key}.json"
-        path.write_text(response.model_dump_json(indent=2), encoding="utf-8")
+        temp_path: str | None = None
+        try:
+            with NamedTemporaryFile(
+                mode="w", dir=self.cache_dir, encoding="utf-8", delete=False
+            ) as tmp:
+                temp_path = tmp.name
+                tmp.write(response.model_dump_json(indent=2))
+            os.replace(temp_path, path)
+        finally:
+            if temp_path and os.path.exists(temp_path):
+                os.remove(temp_path)

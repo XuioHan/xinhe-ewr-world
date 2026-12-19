@@ -1,0 +1,152 @@
+{
+  "seed": 20261214,
+  "prior_batches": [
+    "sol10_motion_dev_20261211",
+    "sol10_seed20261210",
+    "sol10_v2_seed20261210"
+  ],
+  "excluded": [
+    "stanford_fetch_traj1223",
+    "stanford_fetch_traj1500",
+    "stanford_fetch_traj1824",
+    "stanford_fetch_traj2509",
+    "stanford_fetch_traj287",
+    "stanford_fetch_traj2935",
+    "stanford_fetch_traj3339",
+    "stanford_fetch_traj3799",
+    "stanford_fetch_traj3821",
+    "stanford_fetch_traj4049",
+    "stanford_fetch_traj4257",
+    "stanford_fetch_traj466",
+    "stanford_fetch_traj4851",
+    "stanford_fetch_traj739",
+    "stanford_franka_traj1052",
+    "stanford_franka_traj1375",
+    "stanford_franka_traj1927",
+    "stanford_franka_traj3389",
+    "stanford_franka_traj4668",
+    "stanford_franka_traj4800"
+  ],
+  "selected": [
+    {
+      "id": "stanford_fetch_traj2485",
+      "split": "train",
+      "prefix_frames": 7,
+      "sha256": "a58190f4049474f025ee24937e851793e23249a3da6e2126d6a61a7da9265484"
+    },
+    {
+      "id": "stanford_franka_traj1715",
+      "split": "train",
+      "prefix_frames": 15,
+      "sha256": "4fb1f179068f761377faa8c013acd4038653fa38602e897c0d90203d8ef1f3d7"
+    },
+    {
+      "id": "stanford_fetch_traj464",
+      "split": "train",
+      "prefix_frames": 7,
+      "sha256": "8c0ec49765659afd92b78ed1272917f9ac865c72f6868cd13000a2f964bfb88b"
+    },
+    {
+      "id": "stanford_fetch_traj96",
+      "split": "train",
+      "prefix_frames": 7,
+      "sha256": "0ef83618b1702ade196927649330caadf60d63716f74221b1fac4be5d0a10b0f"
+    },
+    {
+      "id": "stanford_fetch_traj1167",
+      "split": "train",
+      "prefix_frames": 7,
+      "sha256": "a390a53ea63cda22c76cb04947402a0d8df74f4a8943ff7db580289f11d699ad"
+    },
+    {
+      "id": "stanford_fetch_traj1662",
+      "split": "train",
+      "prefix_frames": 7,
+      "sha256": "0af437ef70919dfa0a138934b3b5d3f3b707c01f363bf8481eb1a63db64ed44e"
+    },
+    {
+      "id": "stanford_franka_traj4635",
+      "split": "train",
+      "prefix_frames": 15,
+      "sha256": "936166f63b5d689cd11838bb84632ef42cce46913a1595664cfd1a309fda5f25"
+    },
+    {
+      "id": "stanford_fetch_traj3263",
+      "split": "train",
+      "prefix_frames": 7,
+      "sha256": "c2b1e3a10cfdc310fc699c3b9668bb069a25c2f9e13dad15896116b6905b93e4"
+    },
+    {
+      "id": "stanford_fetch_traj4487",
+      "split": "train",
+      "prefix_frames": 7,
+      "sha256": "b9e898a25c848c421b41026932ea946a5c85278e39d5d613a97373e99e9939e9"
+    },
+    {
+      "id": "stanford_franka_traj4539",
+      "split": "train",
+      "prefix_frames": 15,
+      "sha256": "1e418e7334e5a53998a81497c365f3c2a4af5996d8f90cb47511117b955becc3"
+    },
+    {
+      "id": "stanford_franka_traj554",
+      "split": "train",
+      "prefix_frames": 15,
+      "sha256": "e5f1d3037704355ac96964d68a8d2fbaae06e77e5f157eb2c46be05ec73a9b30"
+    },
+    {
+      "id": "stanford_fetch_traj4469",
+      "split": "train",
+      "prefix_frames": 7,
+      "sha256": "f7c909f401a0de742aac66d07553da36b43cca2f1e465df7e748f76dbad28dc2"
+    },
+    {
+      "id": "stanford_fetch_traj947",
+      "split": "train",
+      "prefix_frames": 7,
+      "sha256": "ce27510e243c7f9f25dc528a772d93e8ba57a8763186c4e684957db50cdbb3bd"
+    },
+    {
+      "id": "stanford_fetch_traj1163",
+      "split": "train",
+      "prefix_frames": 7,
+      "sha256": "412d0c2caff18e5d50625c4ef946f2f53c76b97971d9749641d877973a0fe821"
+    },
+    {
+      "id": "stanford_fetch_traj1246",
+      "split": "train",
+      "prefix_frames": 7,
+      "sha256": "1f40d016bdbe69a7fe0f452cc52ff57d2cf54f2d6bb0738fa12a0b6836017295"
+    },
+    {
+      "id": "stanford_fetch_traj1407",
+      "split": "train",
+      "prefix_frames": 7,
+      "sha256": "529dc76c51696cea631b71a6ef2af063e9443fc8c5794cb2ee535da7a0263e65"
+    },
+    {
+      "id": "stanford_franka_traj3804",
+      "split": "train",
+      "prefix_frames": 15,
+      "sha256": "e08de4aa3b25ec86afca097c222bf596b41c3becfdd6f08c1bf9c3d9695395a3"
+    },
+    {
+      "id": "stanford_fetch_traj1311",
+      "split": "train",
+      "prefix_frames": 7,
+      "sha256": "f8a41d55ac09f088e005625d76ed3b990c6a9876aa3028142d2f12795e07861d"
+    },
+    {
+      "id": "stanford_fetch_traj2775",
+      "split": "train",
+      "prefix_frames": 7,
+      "sha256": "9264e4e1d2e54920425d99ea6a1c95400d1f31be2ad7169277ff8a0af52360fb"
+    },
+    {
+      "id": "stanford_fetch_traj3312",
+      "split": "train",
+      "prefix_frames": 7,
+      "sha256": "2068f670004ea45a258014ef9a378476123a0d45ff23f9760d8010382e706f8a"
+    }
+  ]
+}

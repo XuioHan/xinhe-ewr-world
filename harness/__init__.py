@@ -23,6 +23,7 @@ __all__ = [
     "extract_repair_rule",
     "run_harness",
     "run_validation_sandbox",
+    "run_video_harness",
     "validate_free_code_in_sandbox",
 ]
 
@@ -32,4 +33,8 @@ def __getattr__(name: str) -> Any:
         from harness import run as _run
 
         return getattr(_run, name)
+    if name == "run_video_harness":
+        from harness import video_pipeline as _vp
+
+        return getattr(_vp, name)
     raise AttributeError(f"module 'harness' has no attribute {name!r}")

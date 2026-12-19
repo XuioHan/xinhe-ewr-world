@@ -8,6 +8,23 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 
+def extract_message_text(content: Any) -> str:
+    """Extract plain text from either a string or OpenAI multimodal content blocks."""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts: list[str] = []
+        for item in content:
+            if isinstance(item, dict) and item.get("type") == "text":
+                text = item.get("text")
+                if isinstance(text, str):
+                    parts.append(text)
+            elif isinstance(item, str):
+                parts.append(item)
+        return "\n".join(parts)
+    return "" if content is None else str(content)
+
+
 class BudgetExceededError(RuntimeError):
     """Raised when an adapter call exceeds the configured USD cost cap."""
 
@@ -51,7 +68,7 @@ class ModelProviderAdapter(ABC):
     def generate(
         self,
         role: str,
-        messages: list[dict[str, str]],
+        messages: list[dict[str, Any]],
         json_schema: dict[str, Any] | None,
         max_tokens: int,
         budget_cap: float,

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import mujoco
 import numpy as np
 
 from ewr.schema import EWR, FORBIDDEN_OBS_FIELDS, FORBIDDEN_OBS_SUBSTRINGS, RigidObject
@@ -47,11 +48,23 @@ def _fail_report(
 
 
 def _object_half_z(obj: RigidObject) -> float:
+    quat = np.asarray(obj.init_quat, dtype=np.float64)
+    norm = float(np.linalg.norm(quat))
+    if norm > 1e-12:
+        quat = quat / norm
+    else:
+        quat = np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float64)
+    rot = np.empty(9, dtype=np.float64)
+    mujoco.mju_quat2Mat(rot, quat)
+    z_axis = rot.reshape(3, 3)[2]
     if obj.shape == "box":
-        return float(obj.size[2])
+        return float(np.abs(z_axis) @ np.asarray(obj.size, dtype=np.float64))
+    radius = float(obj.size[0])
     if obj.shape == "sphere":
-        return float(obj.size[0])
-    return float(obj.size[1])  # cylinder: [radius, half_height]
+        return radius
+    half_length = float(obj.size[1])
+    cap = radius if obj.shape == "capsule" else radius * float(np.hypot(z_axis[0], z_axis[1]))
+    return float(abs(z_axis[2]) * half_length + cap)
 
 
 def _in_box(

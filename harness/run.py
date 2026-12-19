@@ -15,6 +15,11 @@ from adapters.manual_bridge_adapter import ManualBridgeAdapter
 from adapters.mock_adapter import FixtureMockAdapter
 from adapters.openai_adapter import OpenAICompatibleAdapter
 from benchmarks.loader import TaskSpec, load_all_tasks
+from benchmarks.video_tasks import (
+    load_intent20_video_tasks,
+    load_video_task_file,
+    make_custom_video_task,
+)
 from ewr.serialization import ewr_from_json, ewr_json_schema
 from harness.free_code_baseline import validate_free_code_in_sandbox
 from harness.playbook import PlaybookRetrievalMode, PlaybookStore, extract_repair_rule
@@ -39,10 +44,14 @@ class TaskRunResult(BaseModel):
 
 StrategyMode = Literal["one-shot", "best-of-3", "iterative-repair"]
 RepresentationMode = Literal["ewr", "free-code"]
+InputMode = Literal["text", "video-intent"]
+VideoPipelineMode = Literal["direct-ewr", "sol-bridge"]
 
 
 class HarnessResult(BaseModel):
     adapter: str
+    input_mode: InputMode = "text"
+    video_pipeline: VideoPipelineMode | None = None
     prompt_mode: Literal["structured", "natural"] = "structured"
     playbook_mode: PlaybookRetrievalMode = "task_local"
     strategy: StrategyMode = "iterative-repair"
@@ -379,7 +388,64 @@ def run_harness(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run Xinhe Harness v0 closed loop.")
+    parser = argparse.ArgumentParser(
+        description="Run Xinhe Harness closed loop (real video-prefix + intent or text baseline)."
+    )
+    parser.add_argument(
+        "--input-mode",
+        choices=["video-intent", "text"],
+        default=None,
+        help="Input modality: 'video-intent' (real video prefix + short intent) or 'text' (legacy text tasks).",
+    )
+    parser.add_argument(
+        "--video-pipeline",
+        choices=["direct-ewr", "sol-bridge"],
+        default="direct-ewr",
+        help="For video-intent mode: direct multimodal EWR or 2-stage Sol 3D proxy -> EWR bridge.",
+    )
+    parser.add_argument(
+        "--video-root",
+        type=Path,
+        default=None,
+        help="Directory holding real video episodes (e.g. robonet_sampler_split).",
+    )
+    parser.add_argument(
+        "--video-file",
+        type=Path,
+        default=None,
+        help="Single real .mp4 video prefix file to run.",
+    )
+    parser.add_argument(
+        "--intent",
+        type=str,
+        default="",
+        help="Short Chinese/English intent cue paired with --video-file.",
+    )
+    parser.add_argument(
+        "--prefix-frames",
+        type=int,
+        default=6,
+        help="Prefix frame count when using --video-file.",
+    )
+    parser.add_argument(
+        "--video-tasks-file",
+        type=Path,
+        default=None,
+        help="Custom YAML/JSON list of VideoTaskSpec definitions.",
+    )
+    parser.add_argument(
+        "--sol-runs-dir",
+        type=Path,
+        default=None,
+        help="Optional existing Sol runs directory (for sol-bridge reuse).",
+    )
+    parser.add_argument("--blind", action="store_true", help="Omit intent prompts for blind video-only control.")
+    parser.add_argument("--limit", type=int, default=None, help="Optional cap on number of video tasks to execute.")
+    parser.add_argument(
+        "--require-video-file",
+        action="store_true",
+        help="Fail fast if real .mp4 video prefix files are missing on disk.",
+    )
     parser.add_argument("--adapter", choices=["mock", "manual", "openai"], default="mock")
     parser.add_argument("--prompt-mode", choices=["structured", "natural"], default="structured")
     parser.add_argument(
@@ -400,28 +466,75 @@ def main() -> int:
     parser.add_argument("--max-rounds", type=int, default=3)
     parser.add_argument("--max-cost-usd", type=float, default=1.0)
     parser.add_argument("--tasks-dir", type=Path, default=None)
-    parser.add_argument("--world-bank-dir", type=Path, default=Path("world_bank"))
+    parser.add_argument("--world-bank-dir", type=Path, default=None)
     parser.add_argument("--playbook-path", type=Path, default=Path("playbook.json"))
     parser.add_argument("--summary-json", type=Path, default=None)
     parser.add_argument("--timeout-sec", type=float, default=45.0)
     parser.add_argument("--replay-seeds", type=int, default=5)
     args = parser.parse_args()
 
-    res = run_harness(
-        adapter_name=args.adapter,
-        prompt_mode=args.prompt_mode,
-        playbook_mode=args.playbook_mode,
-        strategy=args.strategy,
-        representation=args.representation,
-        tasks_dir=args.tasks_dir,
-        world_bank_dir=args.world_bank_dir,
-        playbook_path=args.playbook_path,
-        max_rounds=args.max_rounds,
-        max_cost_usd=args.max_cost_usd,
-        timeout_sec=args.timeout_sec,
-        replay_seeds=args.replay_seeds,
-        verbose=True,
+    inferred_video = any(
+        x is not None for x in (args.video_root, args.video_file, args.video_tasks_file, args.sol_runs_dir)
     )
+    mode: InputMode = args.input_mode or ("video-intent" if inferred_video else "text")
+
+    if mode == "video-intent":
+        from harness.video_pipeline import run_video_harness
+
+        if args.video_file is not None:
+            vtasks = [
+                make_custom_video_task(
+                    args.video_file,
+                    "" if args.blind else args.intent,
+                    prefix_frames=args.prefix_frames,
+                    sol_run_dir=args.sol_runs_dir,
+                )
+            ]
+        elif args.video_tasks_file is not None:
+            vtasks = load_video_task_file(args.video_tasks_file)
+            if args.limit is not None:
+                vtasks = vtasks[: args.limit]
+        else:
+            vtasks = load_intent20_video_tasks(
+                video_root=args.video_root,
+                sol_runs_dir=args.sol_runs_dir,
+                blind=args.blind,
+                limit=args.limit,
+            )
+
+        res = run_video_harness(
+            video_tasks=vtasks,
+            adapter_name=args.adapter,
+            video_pipeline=args.video_pipeline,
+            playbook_mode=args.playbook_mode,
+            strategy=args.strategy,
+            representation=args.representation,
+            world_bank_dir=args.world_bank_dir or Path("world_bank_video"),
+            playbook_path=args.playbook_path,
+            max_rounds=args.max_rounds,
+            max_cost_usd=args.max_cost_usd,
+            timeout_sec=args.timeout_sec,
+            replay_seeds=args.replay_seeds,
+            require_video_file=args.require_video_file,
+            verbose=True,
+        )
+    else:
+        res = run_harness(
+            adapter_name=args.adapter,
+            prompt_mode=args.prompt_mode,
+            playbook_mode=args.playbook_mode,
+            strategy=args.strategy,
+            representation=args.representation,
+            tasks_dir=args.tasks_dir,
+            world_bank_dir=args.world_bank_dir or Path("world_bank"),
+            playbook_path=args.playbook_path,
+            max_rounds=args.max_rounds,
+            max_cost_usd=args.max_cost_usd,
+            timeout_sec=args.timeout_sec,
+            replay_seeds=args.replay_seeds,
+            verbose=True,
+        )
+
     if args.summary_json is not None:
         args.summary_json.parent.mkdir(parents=True, exist_ok=True)
         args.summary_json.write_text(res.model_dump_json(indent=2), encoding="utf-8")
