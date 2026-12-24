@@ -9,6 +9,53 @@
 
 ---
 
+## 〇、高保真路线进展（H5 → H15_HF，当前 `HARNESS_VERSION = "H15_HF"`）
+
+在上述 EWR 主线之外，仓内新增一条**高保真「真实视频前缀 → 可交互 MuJoCo 世界」**路线，用来检验模型能否仅凭视频前缀重建出**物理可解、视觉对齐、且不穿模**的世界。
+
+**核心模块**
+
+| 模块 | 作用 |
+| --- | --- |
+| `sim/high_fidelity.py` | `HighFidelitySceneSpec` 场景 schema、MJCF 编译器、固定底座 5-DOF 机械臂（解析 IK）、闭环任务规划（`skill_steps[]` 多阶段）、全轨迹视觉穿模审计 |
+| `sim/embodiment_library.py` / `sim/object_asset_library.py` | Franka / Google Robot / WidowX / Sawyer 机械臂外观（可选 `assets/menagerie/` CAD 网格，缺失自动降级）与杯、瓶、罐、碗、笔、抽屉拉手等物体细节（`contype=0`、`mass=0` 纯视觉，不影响物理） |
+| `evaluation/future_world_judge.py` | `FutureWorldJudge` 严格门禁：真实视频对齐（Edge / Color / MAE / SweptIoU）+ 物理（DR 5 次扰动）+ **`visual_interpenetration` 全轨迹穿模** + **`unstable_landmark_stacking / end_state_height_mismatch` 语义终态** |
+| `harness/high_fidelity_loop.py` | 多轮「生成 → 自检 → 修复」闭环（仅使用前缀帧） |
+| `harness/hf_resilience.py` | 零 token 的确定性修复器、前缀校准器与结构化批评生成 |
+| `harness/adaptive_prompt.py` | **选择性语言提示路由器**（见下） |
+| `harness/rsi_evolution.py` | 失败日志挖掘 → SHA-256 封签补丁 → 等预算冻结 A/B → `harness/promote.py` 晋级门禁 |
+
+**关于语言提示：并非「6.3 一律不给提示」，而是路由器按「模型档位 × 前缀歧义度」选择**
+
+提示共三档：`zero_language`（0 词）→ `raw_minimal`（一句话）→ `structured_goal_cue`（一句较详细的目标描述）。歧义度只由前缀像素与前缀动作算出（杂乱度、前缀运动是否清晰、视角复杂度、多物体歧义），**不接触任何未来帧**。
+
+| 模型档位 | 前缀 easy | 前缀 moderate | 前缀 hard |
+| --- | --- | --- | --- |
+| `frontier`（`gpt-6.3-astra`、`gpt-6.2-astra`） | 0 词 | `raw_minimal` | `structured_goal_cue` |
+| `mid_tier`（`gpt-6.2-sol` 等） | `raw_minimal` | `structured_goal_cue` | `structured_goal_cue` |
+| `lightweight` | `structured_goal_cue` | `structured_goal_cue` | `structured_goal_cue` |
+
+另有「第 2 轮升级」：第 1 轮若任务失败、RL 就绪失败、DR 过低或前缀 EdgeCorr 过低，则提示升一档。6.3 只有在**前缀足够清晰（easy）**时才是 0 词；前缀很短（≤7 帧）且画面里有 ≥3 个显著物体时，歧义度下限被抬到 0.46，因此不会落入 easy。
+
+**常用命令**
+
+```powershell
+# 离线单测全量回归（H15_HF 为止共 158 项，须在仓库根目录运行）
+Set-Location D:\新荷计划; .\.venv\Scripts\python.exe -m pytest -q tests
+
+# H15：3 阶段自动 RSI 闭环（fixed_harness vs evolved_harness，冻结检验器 SHA-256，$0 离线）
+.\.venv\Scripts\python.exe scripts\run_h15_rsi_closed_loop.py
+.\.venv\Scripts\python.exe scripts\render_h15_video_demo.py
+```
+
+**阶段报告**：[H14_HF_REPORT.md](docs/H14_HF_REPORT.md)（通用动作规划 + 物体资产 + 攻克 T2）、[H15_HF_RSI_REPORT.md](docs/H15_HF_RSI_REPORT.md)（检验器盲区加固 + 自动 RSI 闭环，`fixed 3/5 → evolved 5/5`）。
+
+**状态**：`H16 → H18` 多代自主 RSI 外循环与未见真实视频考场（`hf_dev / hf_val / hf_hidden_test`）仍在开发中，**尚未并入本仓库主线**，待实验完成后再更新。
+
+**冻结红线**：`ewr/schema.py`、`sim/world.py`、`validators/pipeline.py`、`harness/promote.py` 与 `evaluation/future_world_judge.py` 在 RSI 进化期间只读，不得修改或放宽阈值。
+
+---
+
 ## 一、大白话看懂新路线架构
 
 - **为什么改走「真实视频前缀 + 少量语言提示」？**
@@ -57,7 +104,7 @@ D:\新荷计划\
 │   ├── compare_intent.py            # intent20 vs blind20 / v1.4 配对评测脚本
 │   ├── verify_replay_100_seeds.py   # 100-seed 确定性回放压测
 │   └── analyze_world_diversity.py   # 世界库结构多样性统计
-└── tests\                           # 全量统一测试套件（含 43 项主仓测试 + 51 项 trajectory 测试 + 4 项视频融合测试）
+└── tests\                           # 全量统一测试套件（共 158 项：主仓 + trajectory + 视频融合 + H10–H15 高保真）
     ├── test_video_prefix_pipeline.py
     └── trajectory\                  # 迁移自原 harness_sol_base_v1_4_intent20 的 6 组完整回归测试
 ```
@@ -69,7 +116,7 @@ D:\新荷计划\
 ### 1. 运行全量统一自动化测试
 
 ```powershell
-# 运行全部 98 项单元测试与端到端测试（主仓 + trajectory_harness + 视频前缀融合闭环）
+# 运行全部单元测试与端到端测试（主仓 + trajectory_harness + 视频前缀融合闭环 + H10–H15 高保真，共 158 项）
 .\.venv\Scripts\python.exe -m pytest -v
 
 # 仅快速验证新路线（真实视频前缀编码 + Sol->EWR 7层验证 + direct-ewr / sol-bridge 闭环）
