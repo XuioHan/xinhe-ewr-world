@@ -16,12 +16,18 @@ dependencies = [
     "imageio-ffmpeg>=0.5.0",
 ]
 
+[project.optional-dependencies]
+realdata = [
+    "h5py>=3.10.0",
+    "pyarrow>=15.0.0",
+]
+
 [build-system]
 requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["ewr*", "sim*", "validators*", "adapters*", "harness*", "benchmarks*", "trajectory_harness*"]
+include = ["ewr*", "sim*", "validators*", "adapters*", "harness*", "benchmarks*", "trajectory_harness*", "evaluation*", "rl*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

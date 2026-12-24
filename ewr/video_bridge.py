@@ -75,6 +75,9 @@ def infer_intent_direction_xy(intent_prompt: str) -> tuple[float, float]:
 
 def encode_real_video_prefix(
     spec: VideoTaskSpec,
+    *,
+    sample_frames_override: int | None = None,
+    max_edge: int = 640,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
     """Decode ONLY the prefix frames of a real .mp4 video into OpenAI multimodal content blocks."""
     if not spec.video_path:
@@ -82,16 +85,19 @@ def encode_real_video_prefix(
     path = Path(spec.video_path)
     if not path.is_file():
         raise FileNotFoundError(f"Real video prefix not found: {path}")
+    samples = sample_frames_override if sample_frames_override is not None else spec.sample_frames
     blocks, records, last_pts, aspect, _ = prefix_content(
         path,
         count=spec.prefix_frames,
-        samples=spec.sample_frames,
+        samples=samples,
         speed=spec.input_speed,
+        max_edge=max_edge,
     )
     meta = {
         "video_path": str(path),
         "prefix_frames": spec.prefix_frames,
         "sampled_frames": len(records),
+        "max_edge": max_edge,
         "last_pts_seconds": last_pts,
         "aspect_ratio": aspect,
     }

@@ -134,3 +134,115 @@ def test_promotion_gates_and_20_pct_audit_sampling(tmp_path: Path) -> None:
     dec_flat = evaluate_promotion(base, cand_flat)
     assert dec_flat.decision == "REJECT"
     assert any("insufficient improvement" in r for r in dec_flat.reasons)
+
+
+def test_strict_promotion_gates_enforce_sample_size_stage1_fidelity_uncached_cost_and_audit(
+    tmp_path: Path,
+) -> None:
+    vhash = compute_validator_hash()
+    wb_root = Path(__file__).resolve().parent.parent / "world_bank"
+
+    def _s1(ee_rmse: float = 0.55, contact_ms: float = 80.0, viol: float = 0.0, n: int = 12) -> dict:
+        return {
+            "sample_count": n,
+            "mean_ee_pos_rmse": ee_rmse,
+            "mean_contact_event_time_error_ms": contact_ms,
+            "mean_constraint_violation_rate": viol,
+        }
+
+    base = {
+        "validator_sha256": vhash,
+        "total_tasks": 12,
+        "passed_tasks": 6,
+        "hidden_valid_world_rate": 0.50,
+        "pass_at_1": 0.40,
+        "cost_per_valid_world": 0.02,
+        "regression_pass_rate": 1.00,
+        "budget_usage": {"prompt_tokens": 20000, "completion_tokens": 4000, "model": "gpt-6.3-astra"},
+        "stage1_eval": _s1(ee_rmse=0.55, contact_ms=80.0, viol=0.0, n=12),
+    }
+    good_cand = {
+        "validator_sha256": vhash,
+        "total_tasks": 12,
+        "passed_tasks": 11,
+        "hidden_valid_world_rate": 11 / 12,
+        "pass_at_1": 0.75,
+        "cost_per_valid_world": 0.015,
+        "regression_pass_rate": 1.00,
+        "budget_usage": {"prompt_tokens": 22000, "completion_tokens": 4000, "model": "gpt-6.3-astra"},
+        "stage1_eval": _s1(ee_rmse=0.54, contact_ms=75.0, viol=0.0, n=12),
+    }
+
+    # 1. Rejects small sample size (5 < 10) under strict_fidelity
+    small_cand = dict(good_cand, total_tasks=5)
+    dec_small = evaluate_promotion(base, small_cand, strict_fidelity=True)
+    assert dec_small.decision == "REJECT"
+    assert any("sample size" in r for r in dec_small.reasons)
+
+    # 2. Rejects missing stage1_eval under strict_fidelity
+    no_s1 = dict(good_cand)
+    no_s1.pop("stage1_eval")
+    dec_nos1 = evaluate_promotion(base, no_s1, strict_fidelity=True)
+    assert dec_nos1.decision == "REJECT"
+    assert any("missing Stage 1" in r for r in dec_nos1.reasons)
+
+    # 3. Rejects high Stage 1 EE RMSE (> 0.95) even with +41% valid world rate
+    bad_rmse = dict(good_cand, stage1_eval=_s1(ee_rmse=1.40, contact_ms=80.0, viol=0.0, n=12))
+    dec_rmse = evaluate_promotion(base, bad_rmse, strict_fidelity=True)
+    assert dec_rmse.decision == "REJECT"
+    assert any("exceeds ceiling" in r for r in dec_rmse.reasons)
+
+    # 4. Rejects Stage 1 EE RMSE regression (> +0.05) trading fidelity for valid rate
+    reg_rmse = dict(good_cand, stage1_eval=_s1(ee_rmse=0.68, contact_ms=80.0, viol=0.0, n=12))
+    dec_reg_rmse = evaluate_promotion(base, reg_rmse, strict_fidelity=True)
+    assert dec_reg_rmse.decision == "REJECT"
+    assert any("EE RMSE regressed" in r for r in dec_reg_rmse.reasons)
+
+    # 5. Rejects constraint violation rate > 0.02
+    bad_viol = dict(good_cand, stage1_eval=_s1(ee_rmse=0.55, contact_ms=80.0, viol=0.08, n=12))
+    dec_viol = evaluate_promotion(base, bad_viol, strict_fidelity=True)
+    assert dec_viol.decision == "REJECT"
+    assert any("constraint violation rate" in r for r in dec_viol.reasons)
+
+    # 6. Rejects spoofed $0.0 cached cost when uncached token cost actually increased
+    base_same_rate = dict(base, hidden_valid_world_rate=0.90, passed_tasks=10)
+    spoof_cand = dict(
+        base_same_rate,
+        cost_per_valid_world=0.0,  # cached!
+        budget_usage={"prompt_tokens": 30000, "completion_tokens": 6000, "model": "gpt-6.3-astra"},
+    )
+    dec_spoof = evaluate_promotion(base_same_rate, spoof_cand, use_uncached_cost=True)
+    assert dec_spoof.decision == "REJECT"
+    assert dec_spoof.uncached_cost_reduction_ratio is not None
+    assert dec_spoof.uncached_cost_reduction_ratio < 0.0
+    assert any("insufficient improvement" in r for r in dec_spoof.reasons)
+
+    # 7. Rejects with pending_human_audit when require_human_audit=True and approved=None,
+    #    still emits checklist markdown with checkboxes; then PROMOTEs once approved=True.
+    audit_dir = tmp_path / "strict_audit"
+    dec_pending = evaluate_promotion(
+        base,
+        good_cand,
+        strict_fidelity=True,
+        require_human_audit=True,
+        human_audit_approved=None,
+        world_bank_dir=wb_root,
+        output_dir=audit_dir,
+    )
+    assert dec_pending.decision == "REJECT"
+    assert dec_pending.audit_status == "pending_human_audit"
+    checklist_text = (audit_dir / "human_audit_checklist.md").read_text(encoding="utf-8")
+    assert "- [ ] Target object matches real video prefix" in checklist_text
+
+    dec_approved = evaluate_promotion(
+        base,
+        good_cand,
+        strict_fidelity=True,
+        require_human_audit=True,
+        human_audit_approved=True,
+        world_bank_dir=wb_root,
+        output_dir=audit_dir,
+    )
+    assert dec_approved.decision == "PROMOTE"
+    assert dec_approved.audit_status == "approved"
+    assert dec_approved.stage1_candidate_ee_rmse == 0.54

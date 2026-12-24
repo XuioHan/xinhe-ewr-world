@@ -1,0 +1,77 @@
+task_name: can
+source_benchmark: robomimic
+mapped_ewr_template: pick_place
+robot_type: cartesian_gripper
+obs_whitelist:
+- ee_pos
+- ee_vel
+- gripper_width
+- target_pos
+- goal_delta
+action_dim: 4
+action_bounds:
+- -1.0
+- 1.0
+demo_budget: 20
+train_env_steps: 2000
+train_seeds:
+- 10
+- 11
+- 12
+- 13
+- 14
+eval_seeds:
+- 110
+- 111
+- 112
+- 113
+- 114
+max_steps: 160
+train_distribution:
+  object_pos_xy_min:
+  - -0.1
+  - -0.03
+  object_pos_xy_max:
+  - -0.05
+  - 0.03
+  goal_pos_xy_min:
+  - 0.07
+  - 0.02
+  goal_pos_xy_max:
+  - 0.13
+  - 0.08
+  mass_scale_range:
+  - 0.9
+  - 1.1
+  friction_scale_range:
+  - 0.9
+  - 1.1
+  layout_distractor_count_range:
+  - 0
+  - 0
+heldout_unseen_distribution:
+  object_pos_xy_min:
+  - -0.13
+  - -0.07
+  object_pos_xy_max:
+  - -0.04
+  - 0.07
+  goal_pos_xy_min:
+  - 0.08
+  - -0.07
+  goal_pos_xy_max:
+  - 0.16
+  - 0.1
+  mass_scale_range:
+  - 0.75
+  - 1.35
+  friction_scale_range:
+  - 0.75
+  - 1.35
+  layout_distractor_count_range:
+  - 0
+  - 1
+source_hdf5_stats:
+  file: data_raw\robomimic\can_ph_low_dim_v15.hdf5
+  num_demos: 200
+  action_dim: 7

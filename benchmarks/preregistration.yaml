@@ -1,0 +1,53 @@
+version: 1
+fps: 10.0
+t0_frame: 0
+prefix_frames: 6
+horizon_frames: 10
+camera_alignment:
+  mode: metric_calibrated_preferred
+  require_explicit_calibrated_flag: true
+  default_fovy_deg: 45.0
+  default_image_size:
+  - 320
+  - 240
+contact_eval:
+  normal_force_threshold: 0.05
+  penetration_limit_m: 0.005
+  event_time_tolerance_ms: 150.0
+  min_event_gap_s: 0.1
+stage2_primary_metric: success_gain_at_fixed_budget
+stage2_min_success_gain: 0.05
+stage2_target_success_rate: 0.75
+stage2_min_data_reduction_ratio: 0.2
+locked_splits:
+  offline_stage1_dev:
+    manifest_path: benchmarks/video_manifests/offline_stage1_dev.json
+    sha256: b84e8d05efd24046e05665a30d01dbb1d1494bcecd63b8731ade8e2312c52ead
+    sample_count: 4
+    group_count: 4
+  offline_stage1_val:
+    manifest_path: benchmarks/video_manifests/offline_stage1_val.json
+    sha256: 9425c0b0e845b9329d6e892ac7e28192838da44571ae3309b22d1491b7ba2dc9
+    sample_count: 1
+    group_count: 1
+  offline_stage1_test:
+    manifest_path: benchmarks/video_manifests/offline_stage1_test.json
+    sha256: 111ecb3c88c1e09daa577641775aae7efd3c1523c60830029a23e1962495c26b
+    sample_count: 1
+    group_count: 1
+  real_all24_dev:
+    manifest_path: benchmarks/video_manifests/real_all24_dev.json
+    sha256: cb3d813e0ae963ef3128d1b011726efd038d4ae00951c1163a84d35084f5da7f
+    sample_count: 14
+    group_count: 14
+  real_all24_val:
+    manifest_path: benchmarks/video_manifests/real_all24_val.json
+    sha256: a2fed43a8f31aa94f20c16a4b7245adaa50d1c5ab3b1f14e5e6de3e26fd40596
+    sample_count: 5
+    group_count: 5
+  real_all24_test:
+    manifest_path: benchmarks/video_manifests/real_all24_test.json
+    sha256: 29ea2c612edb5a10334670bfa0688cfb680a817bc2d09937fe811bdbc8360e34
+    sample_count: 5
+    group_count: 5
+config_sha256: 4ef4e1e46eb467c7bfca71577cd59b4ceeedc6701cb8d46bf5c6697ce6bd30af

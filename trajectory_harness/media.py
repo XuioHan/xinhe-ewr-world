@@ -40,12 +40,20 @@ def timestamps(path: Path, count: int | None = None) -> np.ndarray:
     return (times - times[0]) / 1_000_000
 
 
-def prefix_content(path: Path, count: int | None, samples: int, speed: float):
+def prefix_content(
+    path: Path,
+    count: int | None,
+    samples: int,
+    speed: float,
+    *,
+    max_edge: int = 640,
+):
     times = timestamps(path, count)
     indices = np.unique(np.linspace(0, len(times)-1, min(samples, len(times))).round().astype(int))
     selection = "+".join(f"eq(n,{i})" for i in indices)
+    edge = max(64, int(max_edge))
     filters = (f"trim=end_frame={len(times)},select='{selection}',"
-               "scale=w='min(640,iw)':h='min(640,ih)':force_original_aspect_ratio=decrease")
+               f"scale=w='min({edge},iw)':h='min({edge},ih)':force_original_aspect_ratio=decrease")
     blocks, records = [], []
     with tempfile.TemporaryDirectory() as folder:
         decode(path, filters, ["-frames:v", str(len(indices)), "-q:v", "3",

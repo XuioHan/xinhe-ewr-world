@@ -146,7 +146,45 @@ $env:OPENAI_MODEL    = "gpt-6.2-sol"   # 或 gpt-4o / gemini-2.5-pro / claude-so
   --limit 1
 ```
 
-### 5. 保留的纯文字基线、100-seed 压测与 RSI 晋级门禁
+### 5. 阶段 1–5 离线端到端底座命令速查（无 API 可直接跑通）
+
+```powershell
+# 一键无 API 全流程冒烟（生成离线 fixture -> 5 项硬红线校验 -> 生成统计报告 -> Stage 1 双引擎/对比评测 -> 等预算冻结 A/B -> Stage 2 独立参考环境评测）
+.\.venv\Scripts\python.exe scripts\data\generate_offline_fixtures.py; `
+.\.venv\Scripts\python.exe scripts\validate_dataset_splits.py --manifests benchmarks\video_manifests\offline_stage1_dev.json benchmarks\video_manifests\offline_stage1_val.json benchmarks\video_manifests\offline_stage1_test.json --json-out harness_runs\stage1_validate.json; `
+.\.venv\Scripts\python.exe scripts\summarize_datasets.py; `
+.\.venv\Scripts\python.exe scripts\eval_stage1.py --manifest benchmarks\video_manifests\offline_stage1_test.json --comparison-mode both --json-out harness_runs\stage1_eval\report.json --md-out harness_runs\stage1_eval\report.md; `
+.\.venv\Scripts\python.exe scripts\eval_frozen_harness_ab.py --test-manifest benchmarks\video_manifests\offline_stage1_test.json --adapter mock --run-id smoke_ab --json-out harness_runs\frozen_ab\report.json --md-out harness_runs\frozen_ab\report.md; `
+.\.venv\Scripts\python.exe -m rl.benchmark_runner --task-yaml benchmarks\stage2_tasks\push.yaml --export-demos harness_runs\stage2_smoke\demos.hdf5 --json-out harness_runs\stage2_smoke\report.json --md-out harness_runs\stage2_smoke\report.md
+```
+
+接入真实本地数据集与真实大模型 API 时的切换命令：
+
+```powershell
+# (0) 按需流式拉取四大数据源真实小样本（DROID + RoboNet + OXE bridge/fractal + robomimic Lift/Can，先装可选依赖 `uv pip install -e ".[realdata]"`）
+.\.venv\Scripts\python.exe scripts\data\fetch_real_samples.py --droid-count 8 --robonet-count 8 --oxe-bridge-count 4 --oxe-fractal-count 4 --robomimic-tasks lift can --robomimic-demos 10
+
+# (1) 阶段 1 真实数据准备（支持 --limit / --dry-run / --download-sample，按需采样防 TB 级下载）
+.\.venv\Scripts\python.exe scripts\data\prepare_droid.py --source-dir data_raw\droid --output-root data_prepared\stage1_real --manifest-out data_prepared\stage1_real\droid_all.json --limit 30
+.\.venv\Scripts\python.exe scripts\data\prepare_robonet.py --source-dir data_raw\robonet --output-root data_prepared\stage1_real --manifest-out data_prepared\stage1_real\robonet_all.json --limit 30
+.\.venv\Scripts\python.exe scripts\data\prepare_oxe.py --source-dir data_raw\oxe --subset bridge --output-root data_prepared\stage1_real --manifest-out data_prepared\stage1_real\oxe_bridge_all.json --limit 30
+.\.venv\Scripts\python.exe scripts\data\prepare_robomimic_stage2.py --source-dir data_raw\robomimic --limit 30
+
+# (2) 零费用 API 前全套就绪自检（校验 5 项防泄题、ManualBridge 多模态导图、双引擎/冻结 A/B、Meta-Harness 经验聚合、真实 HDF5 MLP-BC 训练与数据效率扫描）
+.\.venv\Scripts\python.exe scripts\run_pre_api_readiness.py --dataset-prefix real_all24
+
+# (2) 同源分组切分并锁定 preregistration.yaml SHA-256 + 5 项硬红线校验
+.\.venv\Scripts\python.exe scripts\data\build_splits.py --input-manifests data_prepared\stage1\droid_all.json data_prepared\stage1\robonet_all.json data_prepared\stage1\oxe_all.json --dataset-name real_stage1 --update-preregistration
+.\.venv\Scripts\python.exe scripts\validate_dataset_splits.py --manifests benchmarks\video_manifests\real_stage1_dev.json benchmarks\video_manifests\real_stage1_val.json benchmarks\video_manifests\real_stage1_test.json
+
+# (3) 切换真实闭源模型执行冻结等预算 A/B 对比（可选提前安装 `uv pip install h5py` 以支持原生 HDF5）
+$env:OPENAI_BASE_URL = "https://llm-api.net/v1"
+$env:OPENAI_API_KEY  = "你的真实API_KEY"
+$env:OPENAI_MODEL    = "gpt-6.2-sol"
+.\.venv\Scripts\python.exe scripts\eval_frozen_harness_ab.py --test-manifest benchmarks\video_manifests\real_stage1_test.json --adapter openai --max-calls 60 --max-tokens 150000 --max-cost-usd 2.0
+```
+
+### 6. 保留的纯文字基线、100-seed 压测与 RSI 晋级门禁
 
 ```powershell
 # 纯文字对照实验（用于 video-intent vs text-only 消融）

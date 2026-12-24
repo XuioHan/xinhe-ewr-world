@@ -51,6 +51,8 @@ class VideoTaskSpec(BaseModel):
     workspace_max: tuple[float, float, float] = (0.30, 0.30, 0.30)
     sol_run_dir: str | None = None
     fault_hint: str | None = None
+    action_condition_path: str | None = None
+    camera_calibration: dict[str, Any] | None = None
 
     @property
     def description(self) -> str:
@@ -163,3 +165,32 @@ def load_video_task_file(path: Path | str) -> list[VideoTaskSpec]:
     if isinstance(raw, dict) and "tasks" in raw and isinstance(raw["tasks"], list):
         return [VideoTaskSpec.model_validate(item) for item in raw["tasks"]]
     return [VideoTaskSpec.model_validate(raw)]
+
+
+def video_task_from_benchmark_sample(
+    sample: Any,
+    *,
+    base_dir: Path | None = None,
+    category: str = "video_create",
+) -> VideoTaskSpec:
+    """Convert a VideoBenchmarkSample into VideoTaskSpec via strictly stripped AgentInputBundle."""
+    from benchmarks.dataset_schema import resolve_sample_path
+
+    bundle = sample.to_agent_input()
+    vpath = resolve_sample_path(bundle.prefix_video_path, base_dir)
+    apath = resolve_sample_path(bundle.action_condition_path, base_dir)
+    template = bundle.task_family if bundle.task_family in ("push", "pick_place", "drawer") else "push"
+    return VideoTaskSpec(
+        task_id=bundle.sample_id,
+        intent_prompt=bundle.intent_text,
+        template=template,  # type: ignore[arg-type]
+        category=category,
+        split="dev",
+        video_path=vpath.as_posix() if vpath is not None else bundle.prefix_video_path,
+        prefix_frames=bundle.prefix_frames,
+        cut_frame=bundle.prefix_frames - 1,
+        sample_frames=min(6, bundle.prefix_frames),
+        input_speed=1.0,
+        action_condition_path=apath.as_posix() if apath is not None else bundle.action_condition_path,
+        camera_calibration=bundle.camera_calibration.model_dump(mode="json"),
+    )

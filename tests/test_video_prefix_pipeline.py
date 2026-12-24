@@ -303,3 +303,340 @@ def test_real_video_prefix_direct_ewr_and_sol_bridge_end_to_end(tmp_path: Path) 
     assert res_bridge.results[0].rounds_used == 1
     saved_ewr = json.loads((wb_bridge / "stanford_fetch_traj1167" / "ewr.json").read_text(encoding="utf-8"))
     assert saved_ewr["task"]["source_video"]["sol_source_dir"] == str(sol_ep_dir.resolve())
+
+
+def test_h3_targeted_diagnostics_cover_keyerror_corridor_dynamics_and_standoff() -> None:
+    from harness.video_pipeline import (
+        _build_targeted_compile_and_dynamics_hints,
+        _build_targeted_geometry_hints,
+        _build_targeted_unsolvable_hints,
+    )
+    from validators.types import LayerResult, ValidationReport
+
+    # 1. KeyError on missing observation field ('target_pos')
+    bad_obs_ewr = json.dumps(
+        {
+            "entities": {
+                "table": {"top_z": 0.0},
+                "agent": {"kind": "cartesian_pusher", "init_pos": [0.0, -0.1, 0.03]},
+                "objects": [],
+                "fixtures": [],
+            },
+            "dynamics": {"timestep": 0.002, "solver_iterations": 50},
+            "task": {"template": "drawer", "goal_pos": [0.0, 0.0, 0.0]},
+            "observation": {"fields": ["ee_pos", "ee_vel"], "include_images": False},
+        }
+    )
+    rep_key = ValidationReport(
+        passed=False,
+        failed_layer="compile",
+        error_category="compile",
+        layers=[LayerResult(layer="compile", passed=False, category="compile", message="KeyError: 'target_pos'")],
+        repair_hints=["Fix MJCF compilation errors"],
+    )
+    hints_key = _build_targeted_compile_and_dynamics_hints(rep_key, bad_obs_ewr)
+    assert any("target_pos" in h and "goal_delta" in h and "joint_pos" in h for h in hints_key)
+
+    # 2. Push corridor blockage by static bin & oversized push target
+    blocked_push_ewr = json.dumps(
+        {
+            "entities": {
+                "table": {"top_z": 0.0},
+                "agent": {"kind": "cartesian_pusher", "init_pos": [0.0, -0.2, 0.03]},
+                "objects": [
+                    {
+                        "name": "target",
+                        "shape": "box",
+                        "size": [0.04, 0.06, 0.025],
+                        "mass": 0.2,
+                        "friction": [0.4, 0.005, 0.0001],
+                        "init_pos": [0.0, -0.12, 0.0255],
+                        "movable": True,
+                    },
+                    {
+                        "name": "bin",
+                        "shape": "box",
+                        "size": [0.18, 0.14, 0.02],
+                        "mass": 1.0,
+                        "init_pos": [0.0, 0.13, 0.02],
+                        "movable": False,
+                    },
+                ],
+                "fixtures": [],
+            },
+            "task": {"template": "push", "target_entity": "target", "goal_pos": [0.0, 0.02, 0.0255], "goal_tolerance": 0.04},
+            "observation": {"fields": ["ee_pos", "ee_vel", "target_pos", "goal_delta"]},
+        }
+    )
+    hints_push = _build_targeted_unsolvable_hints(blocked_push_ewr, include_h2_checks=True, include_h3_checks=True)
+    assert any("bin" in h and "corridor" in h for h in hints_push)
+    assert any("XY half-extent" in h for h in hints_push)
+
+    # 3. Dynamics acceleration explosion hint with light clutter detection
+    dyn_ewr = json.dumps(
+        {
+            "entities": {
+                "table": {"top_z": 0.0},
+                "objects": [
+                    {"name": "target", "movable": True, "mass": 0.2},
+                    {"name": "yellow_ball", "movable": True, "mass": 0.055},
+                ],
+            },
+            "dynamics": {"timestep": 0.002, "solver_iterations": 50},
+            "task": {"template": "pick_place", "target_entity": "target"},
+            "observation": {"fields": ["ee_pos", "ee_vel", "target_pos", "goal_delta", "gripper_width"]},
+        }
+    )
+    rep_dyn = ValidationReport(
+        passed=False,
+        failed_layer="dynamics",
+        error_category="dynamics",
+        layers=[LayerResult(layer="dynamics", passed=False, category="dynamics", message="max(|qacc|)=6402.7 > 5000.0")],
+    )
+    hints_dyn = _build_targeted_compile_and_dynamics_hints(rep_dyn, dyn_ewr)
+    assert any("yellow_ball" in h and "solver_iterations=100" in h for h in hints_dyn)
+
+    # 4. Agent-on-target geometry standoff hint
+    colliding_push_ewr = json.dumps(
+        {
+            "entities": {
+                "table": {"name": "table", "size": [0.45, 0.45, 0.04], "top_z": 0.0},
+                "agent": {
+                    "name": "agent",
+                    "kind": "cartesian_pusher",
+                    "init_pos": [0.0, -0.12, 0.035],
+                    "workspace_min": [-0.3, -0.3, 0.012],
+                    "workspace_max": [0.3, 0.3, 0.3],
+                },
+                "objects": [
+                    {
+                        "name": "target",
+                        "shape": "box",
+                        "size": [0.03, 0.03, 0.025],
+                        "mass": 0.2,
+                        "friction": [0.4, 0.005, 0.0001],
+                        "init_pos": [0.0, -0.12, 0.0255],
+                        "movable": True,
+                    }
+                ],
+                "fixtures": [],
+            },
+            "relations": [],
+            "dynamics": {"timestep": 0.0015, "frame_skip": 10, "integrator": "implicitfast", "solver_iterations": 80},
+            "task": {
+                "task_id": "t_geo",
+                "template": "push",
+                "description": "Push box.",
+                "target_entity": "target",
+                "goal_pos": [0.0, 0.04, 0.0255],
+                "goal_tolerance": 0.04,
+                "max_steps": 140,
+            },
+            "observation": {"fields": ["ee_pos", "ee_vel", "target_pos", "goal_delta"], "include_images": False},
+            "randomization": {},
+        }
+    )
+    geo_hints = _build_targeted_geometry_hints(colliding_push_ewr, include_h3_checks=True)
+    assert any("Agent overlaps" in h and "agent.init_pos" in h for h in geo_hints)
+
+
+def test_h4_preflight_normalizer_fixes_mechanical_errors_safely() -> None:
+    from harness.video_pipeline import _h4_preflight_normalize_ewr
+
+    spec = VideoTaskSpec(
+        task_id="norm_test",
+        intent_prompt="Push the capsule forward",
+        template="push",
+        workspace_min=[-0.3, -0.3, 0.012],
+        workspace_max=[0.3, 0.3, 0.3],
+    )
+
+    # Malformed JSON passes through untouched
+    raw_bad = "{not valid json"
+    out_bad, notes_bad = _h4_preflight_normalize_ewr(raw_bad, spec)
+    assert out_bad == raw_bad
+    assert notes_bad == []
+
+    # Horizontal capsule overlap + forbidden obs + missing core obs + z < workspace_min[2] + dyn floors
+    raw_ewr = json.dumps(
+        {
+            "entities": {
+                "table": {"name": "table", "size": [0.45, 0.45, 0.04], "top_z": 0.0},
+                "agent": {
+                    "kind": "cartesian_pusher",
+                    "init_pos": [-0.08, 0.0, 0.03],
+                    "workspace_min": [-0.3, -0.3, 0.012],
+                    "workspace_max": [0.3, 0.3, 0.3],
+                },
+                "objects": [
+                    {
+                        "name": "plush",
+                        "shape": "capsule",
+                        "size": [0.025, 0.055],
+                        "mass": 0.08,
+                        "init_pos": [0.0, 0.0, 0.0255],
+                        "init_quat": [0.7071, 0.0, 0.7071, 0.0],
+                        "movable": True,
+                    },
+                    {
+                        "name": "flat_spatula",
+                        "shape": "box",
+                        "size": [0.012, 0.045, 0.008],
+                        "mass": 0.18,
+                        "init_pos": [0.12, -0.07, 0.0085],
+                        "movable": False,
+                    },
+                ],
+                "fixtures": [],
+            },
+            "dynamics": {"timestep": 0.002, "solver_iterations": 50, "contact_damping_ratio": 1.0},
+            "task": {
+                "task_id": "norm_test",
+                "template": "push",
+                "target_entity": "plush",
+                "goal_pos": [0.12, 0.0, 0.0255],
+            },
+            "observation": {"fields": ["ee_pos", "object_id", "intent_prompt"], "include_images": True},
+        }
+    )
+    out_str, notes = _h4_preflight_normalize_ewr(raw_ewr, spec)
+    out = json.loads(out_str)
+    assert out["observation"]["include_images"] is False
+    assert "object_id" not in out["observation"]["fields"]
+    assert "intent_prompt" not in out["observation"]["fields"]
+    for req in ("ee_pos", "ee_vel", "target_pos", "goal_delta"):
+        assert req in out["observation"]["fields"]
+    assert out["dynamics"]["timestep"] == 0.0015
+    assert out["dynamics"]["solver_iterations"] == 80
+    assert out["dynamics"]["contact_damping_ratio"] == 1.2
+    assert out["entities"]["objects"][0]["mass"] == 0.15
+    assert out["entities"]["objects"][1]["init_pos"][2] >= 0.012
+    # Horizontal capsule has half_x = 0.025 + 0.055 = 0.080 -> agent must be pushed back <= -0.140
+    assert out["entities"]["agent"]["init_pos"][0] <= -0.14
+    assert len(notes) >= 6
+
+
+def test_h5_distilled_prompt_prefix_compression_and_skill_scoping(tmp_path: Path) -> None:
+    from harness.video_pipeline import _extract_template_scoped_skill, build_video_initial_messages
+
+    mp4_path = _write_test_mp4(tmp_path / "h5_prefix.mp4", num_frames=10, width=160, height=120)
+    spec = VideoTaskSpec(
+        task_id="h5_clip",
+        intent_prompt="Push the block forward",
+        template="push",
+        video_path=str(mp4_path),
+        prefix_frames=6,
+        sample_frames=6,
+    )
+    skill_md = (
+        "# Task Skill: `pick_place`\n"
+        "## Verified parameters\n- pp_only\n"
+        "# Task Skill: `push`\n"
+        "## Judging\n- skip me\n"
+        "## Verified parameters\n- push_only_param\n"
+        "## Common failures and fixes\n- push_only_fix\n"
+        "## Typical step costs\n- skip cost\n"
+    )
+    scoped = _extract_template_scoped_skill(skill_md, "push")
+    assert "push_only_param" in scoped
+    assert "push_only_fix" in scoped
+    assert "pp_only" not in scoped
+    assert "skip me" not in scoped
+
+    msgs_h4, meta_h4 = build_video_initial_messages(spec, "pb", harness_version="H4", skill_context=skill_md)
+    msgs_h5, meta_h5 = build_video_initial_messages(spec, "pb", harness_version="H5", skill_context=skill_md)
+    assert meta_h5["sampled_frames"] == 3
+    assert meta_h5["max_edge"] == 384
+    assert max(r["frame"] for r in meta_h5["frame_records"]) <= 5  # strict prefix boundary
+    assert len(msgs_h5[0]["content"]) < len(msgs_h4[0]["content"])
+
+
+def test_h5_preflight_normalizer_aliases_drawer_close_and_solid_goal() -> None:
+    from harness.video_pipeline import _h5_preflight_normalize_ewr
+
+    spec_drawer = VideoTaskSpec(task_id="d_close", intent_prompt="close middle drawer", template="drawer")
+    # Malformed JSON passthrough
+    assert _h5_preflight_normalize_ewr("{bad", spec_drawer) == ("{bad", [])
+
+    # Drawer close auto-stage + clearing stray objects + task_phase injection + obs alias mapping
+    raw_drawer = json.dumps(
+        {
+            "entities": {
+                "agent": {"kind": "cartesian_gripper", "init_pos": [0.0, -0.04, 0.055]},
+                "objects": [{"name": "stray", "shape": "box", "size": [0.02, 0.02, 0.02], "init_pos": [0.0, 0.18, 0.05]}],
+                "fixtures": [
+                    {
+                        "name": "main_drawer",
+                        "kind": "drawer",
+                        "base_pos": [0.0, 0.18, 0.055],
+                        "box_size": [0.11, 0.10, 0.045],
+                        "init_qpos": 0.16,
+                    }
+                ],
+            },
+            "dynamics": {"timestep": 0.002, "solver_iterations": 50},
+            "task": {
+                "task_id": "d_close",
+                "template": "drawer",
+                "target_entity": "main_drawer",
+                "goal_joint_pos": 0.02,
+            },
+            "observation": {"fields": ["agent_pos", "agent_vel", "object_pos"]},
+        }
+    )
+    out_d_str, notes_d = _h5_preflight_normalize_ewr(raw_drawer, spec_drawer)
+    out_d = json.loads(out_d_str)
+    assert out_d["entities"]["objects"] == []
+    assert out_d["relations"] == []
+    assert "randomization" in out_d
+    assert out_d["task"]["stages"][0]["stage_id"] == "close_drawer"
+    assert out_d["task"]["stages"][0]["goal_direction"] == "le"
+    assert "name" not in out_d["task"]["stages"][0]
+    for f in ("ee_pos", "ee_vel", "target_pos", "goal_delta", "gripper_width", "joint_pos", "task_phase"):
+        assert f in out_d["observation"]["fields"]
+    assert any("drawer.auto_close_stage" in n for n in notes_d)
+
+    # Pick-place goal inside low static cylinder -> lift goal_pos[2] onto top surface
+    spec_pp = VideoTaskSpec(task_id="pp_lift", intent_prompt="put cube on pad", template="pick_place")
+    raw_pp = json.dumps(
+        {
+            "entities": {
+                "table": {"name": "table", "size": [0.45, 0.45, 0.04], "top_z": 0.0},
+                "agent": {"kind": "cartesian_gripper", "init_pos": [0.0, 0.0, 0.12]},
+                "objects": [
+                    {
+                        "name": "cube",
+                        "shape": "box",
+                        "size": [0.022, 0.022, 0.022],
+                        "mass": 0.2,
+                        "friction": [0.5, 0.01, 0.001],
+                        "init_pos": [-0.1, 0.0, 0.0225],
+                        "movable": True,
+                    },
+                    {
+                        "name": "low_pad",
+                        "shape": "cylinder",
+                        "size": [0.05, 0.015],
+                        "mass": 1.0,
+                        "init_pos": [0.1, 0.0, 0.015],
+                        "movable": False,
+                    },
+                ],
+                "fixtures": [],
+            },
+            "dynamics": {"timestep": 0.0015, "solver_iterations": 80, "contact_damping_ratio": 1.2},
+            "task": {
+                "task_id": "pp_lift",
+                "template": "pick_place",
+                "target_entity": "cube",
+                "goal_pos": [0.1, 0.0, 0.0225],
+            },
+            "observation": {"fields": ["ee_pos", "ee_vel", "gripper_width", "target_pos", "goal_delta"], "include_images": False},
+        }
+    )
+    out_pp_str, notes_pp = _h5_preflight_normalize_ewr(raw_pp, spec_pp)
+    out_pp = json.loads(out_pp_str)
+    # low_pad top_z = 0.015 + 0.015 = 0.030; cube half_z = 0.022 -> lifted z >= 0.052
+    assert out_pp["task"]["goal_pos"][2] >= 0.052
+    assert out_pp["entities"]["objects"][0]["friction"][0] >= 1.15
+    assert any("pick_place.lift_goal_on_low_pad" in n for n in notes_pp)

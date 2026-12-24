@@ -20,12 +20,24 @@ runs/
 logs/
 *.log
 
-# 大体积产物（RL 权重、录屏视频）
-# 注意：静态故事板图片(.png/.jpg)体积小可以保留，视频(.mp4/.gif)建议忽略
+# 大体积产物（RL 权重、录屏视频、原始/预处理数据集与运行归档）
+# 注意：静态故事板图片(.png/.jpg)、轻量 manifest、预注册配置和统计报告可以保留
 demos/*.mp4
 demos/*.gif
 demos/**/*.mp4
 demos/**/*.gif
+*.mp4
+*.gif
+*.hdf5
+*.h5
+*.tfrecord
+*.tfrecord*
+*.rlds
+*.npz
+data_raw/
+data_prepared/
+harness_runs/
+assets/menagerie/
 checkpoints/
 tensorboard/
 *.zip
