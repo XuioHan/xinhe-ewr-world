@@ -27,7 +27,7 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["ewr*", "sim*", "validators*", "adapters*", "harness*", "benchmarks*", "trajectory_harness*", "evaluation*", "rl*"]
+include = ["ewr*", "sim*", "validators*", "adapters*", "harness*", "benchmarks*", "trajectory_harness*", "evaluation*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

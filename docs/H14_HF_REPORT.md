@@ -12,13 +12,13 @@
 | --- | --- | --- |
 | **1. 攻克 `T2`（5/5 严格过线）** | 解决 Google Robot 关抽屉 `SweptIoU`/`EdgeCorr` 未过线及拉手穿透问题 | 前景底座默认迁移至 `(0.34, -0.34, 0.0)`、`google_robot` 肩高 `0.34m`、`close_drawer` 实时拉手外表面偏移（handle standoff）避让 |
 | **2. 多阶段动作链与前缀节奏** | 支持多原语串联组合任务，并从前缀帧估计运动节奏对齐未来 rollout | `TaskProgramSpec.skill_steps[]`（完全向后兼容单步 `skill_type`）、新增 `retract/wait`、`estimate_prefix_motion_pacing`（严格前缀-only，零未来泄漏） |
-| **3. 轻量精细物体与拉手资产库** | 沿用视觉/物理分离思路增强高频桌面物体与抽屉拉手细节 | 新增 [object_asset_library.py](../../sim/object_asset_library.py)，纯 Python 内联 `<mesh vertex=... face=.../>` + 参数化覆盖件，强制 `contype="0" conaffinity="0" mass="0" density="0"` |
+| **3. 轻量精细物体与拉手资产库** | 沿用视觉/物理分离思路增强高频桌面物体与抽屉拉手细节 | 新增 [object_asset_library.py](../sim/object_asset_library.py)，纯 Python 内联 `<mesh vertex=... face=.../>` + 参数化覆盖件，强制 `contype="0" conaffinity="0" mass="0" density="0"` |
 
 ---
 
 ## 2. `H13_HF` vs `H14_HF` 量化对比总表（T1–T5）
 
-数据来源：[h13_summary.json](../../harness_runs/h13_menagerie_proportions/h13_summary.json)（`T1/T4` 取 `H13` live，`T2/T3/T5` 取 `part_a`）与 [h14_summary.json](../../harness_runs/h14_general_planning_assets/h14_summary.json)。
+数据来源：[h13_summary.json](../harness_runs/h13_menagerie_proportions/h13_summary.json)（`T1/T4` 取 `H13` live，`T2/T3/T5` 取 `part_a`）与 [h14_summary.json](../harness_runs/h14_general_planning_assets/h14_summary.json)。
 
 | 样例 | 版本 | Grade (Score) | Ground | DR | EdgeCorr | SweptIoU | PeakPen (mm) | Pacing | PropWarns | 严格门禁 |
 | --- | --- | --- | ---: | :---: | ---: | ---: | ---: | --- | :---: | :---: |
@@ -44,7 +44,7 @@
 ### 3.1 `T2`（Google Robot 关抽屉）双根因与修复
 1. **移动底盘/头部视角偏高偏侧**：
    - 旧实现将 `right_front` 固定底座放在 `(0.42, -0.14, 0.0)`，仿真运动掩码质心 `cy=0.380`，而真实视频前景运动区域质心为 `cy=0.668`（臂从右下前景进入）。
-   - 修复：在 [hf_constants.py](../../harness/hf_constants.py) 将 `MOBILE_MANIPULATOR_RIGHT_FRONT_ANCHOR` 设为 `(0.34, -0.34, 0.0)`，在 [high_fidelity.py](../../sim/high_fidelity.py) 对 `google_robot` + `right_front` 使用肩高 `0.34m`，使上臂与夹爪自然落入右下前景。同时在 [hf_resilience.py](../../harness/hf_resilience.py) 的前缀对齐校准器中新增 3 组前景底座候选微调。
+   - 修复：在 [hf_constants.py](../harness/hf_constants.py) 将 `MOBILE_MANIPULATOR_RIGHT_FRONT_ANCHOR` 设为 `(0.34, -0.34, 0.0)`，在 [high_fidelity.py](../sim/high_fidelity.py) 对 `google_robot` + `right_front` 使用肩高 `0.34m`，使上臂与夹爪自然落入右下前景。同时在 [hf_resilience.py](../harness/hf_resilience.py) 的前缀对齐校准器中新增 3 组前景底座候选微调。
 2. **关抽屉末段穿透拉手 `8.53mm`**：
    - 切换前景底座后实测暴露出旧 `close_drawer` 控制律将目标设到 `closed_f + 0.014 * pdir`，直接穿过 `drawer_active_handle` 外表面（位于抽屉面板前方约 `26mm`），导致 `finger_r_pad <-> drawer_active_handle` 峰值穿透 `8.53mm > 8.0mm`。
    - 修复：实时测量 `drawer_active_handle` 沿 `-pdir` 的外表面距离 `handle_standoff`，按 `contact_pos` / `shut_pos` 外表面贴合推进并在 `dq <= 0.010` 时停止加压，峰值穿透从 `8.53mm` 骤降至 **`0.69mm`**（`5/5 DR`）。
@@ -52,18 +52,18 @@
 ### 3.2 视觉几何零惯量扰动（修复 `test_h11` 穿透 `8.39mm → 0.44mm`）
 - **现象**：首次接入 `object_asset_library.py` 时，虽然所有 `objdet_*` / `contdet_*` 均设置了 `contype="0" conaffinity="0"`，但 `test_h11_adaptive_and_grounding.py` 中 `marker` 的峰值穿透从 `0.44mm` 跳升至 `8.39mm`。
 - **根因**：旧辅助函数给视觉几何附加了 `mass="0.0005"`。由于 `MultiPartObjectSpec` 未显式写死 `<inertial>`，6 个偏心视觉几何（总重 `0.003kg`）改变了 `marker` 刚体的质心与惯量主轴。
-- **修复**：在 [object_asset_library.py](../../sim/object_asset_library.py) 的 `_emit_visual_geom` 中强制写入 `mass="0" density="0"`，实现真正的零碰撞、零质心、零惯量扰动；并在 [test_h14_planning_assets_and_t2.py](../../tests/test_h14_planning_assets_and_t2.py) 锁定 `assert g.attrib.get("mass") == "0"`。
+- **修复**：在 [object_asset_library.py](../sim/object_asset_library.py) 的 `_emit_visual_geom` 中强制写入 `mass="0" density="0"`，实现真正的零碰撞、零质心、零惯量扰动；并在 [test_h14_planning_assets_and_t2.py](../tests/test_h14_planning_assets_and_t2.py) 锁定 `assert g.attrib.get("mass") == "0"`。
 
 ### 3.3 多阶段动作链 `skill_steps[]` 与前缀节奏对齐
 - **`SkillStepSpec` 与 `TaskProgramSpec` 向后兼容扩展**：支持 `pick_and_place / pick_up / close_drawer / open_drawer / push_object / sweep_waypoints / retract / wait` 多步串联；当 `skill_steps=[]` 时与单步 `skill_type` 行为完全一致。步间切换时自动重置 `step_cache` 并从实时 MuJoCo 状态截取新起点，保证确定性回放误差 `< 1e-12`。
-- **容错与抗作弊闭环**：[hf_resilience.py](../../harness/hf_resilience.py) 对 `skill_steps[]` 执行目标/容器模糊绑定与容差钳制；[future_world_judge.py](../../evaluation/future_world_judge.py) 对每一步的 `goal_tolerance` 执行 `<= 0.068m` 抗作弊检查，未放宽任何既有严格门槛。
+- **容错与抗作弊闭环**：[hf_resilience.py](../harness/hf_resilience.py) 对 `skill_steps[]` 执行目标/容器模糊绑定与容差钳制；[future_world_judge.py](../evaluation/future_world_judge.py) 对每一步的 `goal_tolerance` 执行 `<= 0.068m` 抗作弊检查，未放宽任何既有严格门槛。
 - **短时域 `auto_prefix` 保守相位映射（修复 `T5 DR 2/5 → 5/5`）**：初版 `front_loaded` 将 `[0, 1]` 压缩至 `[0.0, 0.90]`，在 `T5`（`1.7s`）上加快了摇篮抓持滑移段，使 DR 掉至 `2/5`。改为短时域（`< 2.5s`）仅做 `[0.96, 1.05]` 温和 `gamma` 微调且不裁剪尾窗口后，`T5` 恢复 **`5/5 DR`、`PeakPen=0.65mm`**。
 
 ---
 
 ## 4. 轻量 `contype=0` 物体与拉手资产库覆盖
 
-新建 [object_asset_library.py](../../sim/object_asset_library.py)，无需外部 `.obj/.stl` 文件，纯 Python 内联生成光滑旋转体与圆环网格（`vertex` + 显式三角 `face` 索引）：
+新建 [object_asset_library.py](../sim/object_asset_library.py)，无需外部 `.obj/.stl` 文件，纯 Python 内联生成光滑旋转体与圆环网格（`vertex` + 显式三角 `face` 索引）：
 
 - **容器（`HollowContainerSpec.asset_preset`）**：
   - `mug`：釉面唇边圆环、底座圈、内底阴影盘、3 胶囊 C 型手柄
@@ -86,16 +86,16 @@
 
 | 文件 | 操作 | 说明 |
 | --- | --- | --- |
-| [harness/hf_constants.py](../../harness/hf_constants.py) | 修改 | 升级 `HARNESS_VERSION="H14_HF"`，新增前景底座/拉手偏移/节奏边界与 `CANONICAL_H14_PLAYBOOK` |
-| [sim/object_asset_library.py](../../sim/object_asset_library.py) | 新增 | 轻量纯 Python `contype=0, mass=0` 物体与抽屉拉手视觉资产库 |
-| [sim/high_fidelity.py](../../sim/high_fidelity.py) | 修改 | `right_front` 底座与肩高修正、`close_drawer` handle standoff、`SkillStepSpec`/`skill_steps[]`/节奏映射、接入资产库 |
-| [harness/high_fidelity_loop.py](../../harness/high_fidelity_loop.py) | 修改 | 新增前缀-only `estimate_prefix_motion_pacing`，接入 `rollout_autonomous_task` 并精简更新系统提示 |
-| [harness/hf_resilience.py](../../harness/hf_resilience.py) | 修改 | 解析/模糊绑定/容差钳制 `skill_steps[]`、`asset_preset`、`handle_style`；前景底座前缀微调 |
-| [evaluation/future_world_judge.py](../../evaluation/future_world_judge.py) | 修改 | 抗作弊检查覆盖 `skill_steps[].goal_tolerance`；DR 支持多步抽屉判定 |
-| [tests/test_h13_proportions_and_menagerie.py](../../tests/test_h13_proportions_and_menagerie.py) | 修改 | 版本号断言兼容 `H1*_HF` |
-| [tests/test_h14_planning_assets_and_t2.py](../../tests/test_h14_planning_assets_and_t2.py) | 新增 | 5 项离线单测（多步链、前缀节奏、资产库 `contype=0/mass=0`、T2 零穿透 5/5 DR、Judge 抗作弊） |
-| [scripts/run_h14_general_planning_and_assets.py](../../scripts/run_h14_general_planning_and_assets.py) | 新增 | `$0` 5 视频严格基准与看板/T2 对比图（支持可选 live T2） |
-| [scripts/render_h14_demo_showcase.py](../../scripts/render_h14_demo_showcase.py) | 新增 | `$0` 5 视频 MP4/GIF、资产库近景图、多步链动画生成脚本 |
+| [harness/hf_constants.py](../harness/hf_constants.py) | 修改 | 升级 `HARNESS_VERSION="H14_HF"`，新增前景底座/拉手偏移/节奏边界与 `CANONICAL_H14_PLAYBOOK` |
+| [sim/object_asset_library.py](../sim/object_asset_library.py) | 新增 | 轻量纯 Python `contype=0, mass=0` 物体与抽屉拉手视觉资产库 |
+| [sim/high_fidelity.py](../sim/high_fidelity.py) | 修改 | `right_front` 底座与肩高修正、`close_drawer` handle standoff、`SkillStepSpec`/`skill_steps[]`/节奏映射、接入资产库 |
+| [harness/high_fidelity_loop.py](../harness/high_fidelity_loop.py) | 修改 | 新增前缀-only `estimate_prefix_motion_pacing`，接入 `rollout_autonomous_task` 并精简更新系统提示 |
+| [harness/hf_resilience.py](../harness/hf_resilience.py) | 修改 | 解析/模糊绑定/容差钳制 `skill_steps[]`、`asset_preset`、`handle_style`；前景底座前缀微调 |
+| [evaluation/future_world_judge.py](../evaluation/future_world_judge.py) | 修改 | 抗作弊检查覆盖 `skill_steps[].goal_tolerance`；DR 支持多步抽屉判定 |
+| [tests/test_h13_proportions_and_menagerie.py](../tests/test_h13_proportions_and_menagerie.py) | 修改 | 版本号断言兼容 `H1*_HF` |
+| [tests/test_h14_planning_assets_and_t2.py](../tests/test_h14_planning_assets_and_t2.py) | 新增 | 5 项离线单测（多步链、前缀节奏、资产库 `contype=0/mass=0`、T2 零穿透 5/5 DR、Judge 抗作弊） |
+| [scripts/run_h14_general_planning_and_assets.py](../scripts/run_h14_general_planning_and_assets.py) | 新增 | `$0` 5 视频严格基准与看板/T2 对比图（支持可选 live T2） |
+| [scripts/render_h14_demo_showcase.py](../scripts/render_h14_demo_showcase.py) | 新增 | `$0` 5 视频 MP4/GIF、资产库近景图、多步链动画生成脚本 |
 
 **红线核查**：
 - 冻结契约文件 `ewr/schema.py`、`sim/world.py`、`validators/pipeline.py`：**零修改**（`git diff --stat` 为空）；`harness/promote.py` 保持会话前状态未触碰。
