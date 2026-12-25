@@ -1,4 +1,4 @@
-"""Summarize Stage 1 split manifests and Stage 2 task contracts into docs/DATASET_REPORT.md."""
+"""Summarize Stage 1 split manifests and Stage 2 task contracts into docs/reports/DATASET_REPORT.md."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ def summarize_datasets(
     manifest_paths: list[Path],
     *,
     stage2_dir: Path = Path("benchmarks/stage2_tasks"),
-    report_out: Path = Path("docs/DATASET_REPORT.md"),
+    report_out: Path = Path("docs/reports/DATASET_REPORT.md"),
     base_dir: Path | None = REPO_ROOT,
 ) -> str:
     split_counts: Counter[str] = Counter()
@@ -126,7 +126,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Summarize Stage 1 & Stage 2 datasets to Markdown.")
     parser.add_argument("--manifests", nargs="*", type=Path, default=None)
     parser.add_argument("--stage2-dir", type=Path, default=Path("benchmarks/stage2_tasks"))
-    parser.add_argument("--report-out", type=Path, default=Path("docs/DATASET_REPORT.md"))
+    parser.add_argument("--report-out", type=Path, default=Path("docs/reports/DATASET_REPORT.md"))
     args = parser.parse_args()
 
     manifests = args.manifests

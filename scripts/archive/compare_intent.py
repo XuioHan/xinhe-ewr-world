@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 import statistics
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 
 
 def read(p: Path):

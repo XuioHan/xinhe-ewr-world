@@ -28,6 +28,10 @@ demos/**/*.mp4
 demos/**/*.gif
 *.mp4
 *.gif
+# 精选当前阶段（H14/H15_HF）展示 Demo 允许入库
+!demos/highfidelity/*.png
+!demos/highfidelity/*.gif
+!demos/highfidelity/*.mp4
 *.hdf5
 *.h5
 *.tfrecord

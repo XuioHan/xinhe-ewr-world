@@ -163,7 +163,7 @@ def _run_stage2_sweeps(prereg) -> list[dict[str, Any]]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run full Pre-API Readiness Rehearsal ($0 API cost).")
     parser.add_argument("--dataset-prefix", type=str, default="real_all24")
-    parser.add_argument("--report-out", type=Path, default=Path("docs/PRE_API_READINESS_REPORT.md"))
+    parser.add_argument("--report-out", type=Path, default=Path("docs/reports/PRE_API_READINESS_REPORT.md"))
     parser.add_argument("--runs-root", type=Path, default=Path("harness_runs"))
     args = parser.parse_args()
 

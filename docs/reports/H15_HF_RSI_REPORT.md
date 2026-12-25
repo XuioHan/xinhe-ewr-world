@@ -33,14 +33,14 @@
    - **修复**：新增 `HighFidelityWorld.audit_end_state_semantics()`，接入 Judge 硬门禁：`unstable_landmark_stacking`、`end_state_height_mismatch`（`> 0.09m`）、`floating_ungrounded_end_state`。
 
 ### 问题 C：让模型自主发现并自我纠错
-- [high_fidelity_loop.py](../harness/high_fidelity_loop.py)：每轮记录 `visual_clip_mm` / `visual_clip_passed` / `end_state_semantics_ok` / `semantic_anomalies`；若任一审计未通过，`_prefix_score` 直接重扣 `-0.40`，杜绝“带病高分胜出”。系统提示新增 `self_audit={t0_clipping_checked, end_state_plausible, detected_issues}` 自检要求。
-- [hf_resilience.py](../harness/hf_resilience.py)：`build_surgical_critique` 明确输出第 9 条 `CRITICAL VISUAL CLIPPING FIX`、第 10 条 `CRITICAL END-STATE SEMANTIC FIX` 以及 `AUTONOMOUS VISUAL SELF-INSPECTION CHECKLIST`（要求 VLM 检查 `SIM t=0` 穿模与 `Col 4` 终态合理性）。
+- [high_fidelity_loop.py](../../harness/high_fidelity_loop.py)：每轮记录 `visual_clip_mm` / `visual_clip_passed` / `end_state_semantics_ok` / `semantic_anomalies`；若任一审计未通过，`_prefix_score` 直接重扣 `-0.40`，杜绝“带病高分胜出”。系统提示新增 `self_audit={t0_clipping_checked, end_state_plausible, detected_issues}` 自检要求。
+- [hf_resilience.py](../../harness/hf_resilience.py)：`build_surgical_critique` 明确输出第 9 条 `CRITICAL VISUAL CLIPPING FIX`、第 10 条 `CRITICAL END-STATE SEMANTIC FIX` 以及 `AUTONOMOUS VISUAL SELF-INSPECTION CHECKLIST`（要求 VLM 检查 `SIM t=0` 穿模与 `Col 4` 终态合理性）。
 
 ---
 
 ## 2. `H15_HF` 3 阶段自动 RSI 闭环实测结果
 
-数据来源：[h15_rsi_summary.json](../harness_runs/h15_rsi_closed_loop/h15_rsi_summary.json)
+数据来源：[h15_rsi_summary.json](../../harness_runs/h15_rsi_closed_loop/h15_rsi_summary.json)
 
 ### Stage 1 & Stage 3B：同一冻结强化检验器下的 `fixed_harness` vs `evolved_harness`
 
@@ -54,8 +54,8 @@
 | **汇总** | **`3/5 PASS` (`60%`)** | **`5/5 PASS` (`100%`, `25/25 DR`)** | **全轨迹 + 语义双硬门禁精准拦截并闭环修复** |
 
 ### Stage 2：自动失败日志挖掘与补丁封签
-- [rsi_evolution.py](../harness/rsi_evolution.py) 自动扫描既有 `harness_runs/` EWR 归档与 Stage 1 强化 Judge 失败日志，聚类出 **`10` 类失败簇**（含 HF：`visual_interpenetration n=2`、`unstable_landmark_stacking n=1`、`end_state_height_mismatch n=1`、`low_swept_activity_iou n=1`、`poor_edge_structure_corr n=1`；EWR：`geometry n=22` 等）。
-- 自动生成并 SHA-256 封签：[rsi_evolution_patch.json](../harness_runs/h15_rsi_closed_loop/rsi_patch/rsi_evolution_patch.json)、[evolved_playbook.json](../harness_runs/h15_rsi_closed_loop/rsi_patch/evolved_playbook.json) 与 5 段式技能文档 `harness_runs/h15_rsi_closed_loop/rsi_patch/skills/`。
+- [rsi_evolution.py](../../harness/rsi_evolution.py) 自动扫描既有 `harness_runs/` EWR 归档与 Stage 1 强化 Judge 失败日志，聚类出 **`10` 类失败簇**（含 HF：`visual_interpenetration n=2`、`unstable_landmark_stacking n=1`、`end_state_height_mismatch n=1`、`low_swept_activity_iou n=1`、`poor_edge_structure_corr n=1`；EWR：`geometry n=22` 等）。
+- 自动生成并 SHA-256 封签：[rsi_evolution_patch.json](../../harness_runs/h15_rsi_closed_loop/rsi_patch/rsi_evolution_patch.json)、[evolved_playbook.json](../../harness_runs/h15_rsi_closed_loop/rsi_patch/evolved_playbook.json) 与 5 段式技能文档 `harness_runs/h15_rsi_closed_loop/rsi_patch/skills/`。
 
 ### Stage 3A：标准 EWR 等预算冻结 A/B 与 `harness/promote.py` 晋级门禁
 - 在 `offline_stage1_test.json` 上以完全相同的 `calls / tokens / USD` 预算与锁定 `validator_sha256` 跑完 `fixed_harness`（`100.0%`）vs `evolved_harness`（`100.0%`）。
@@ -65,8 +65,8 @@
 
 ## 3. 文件改动与红线核查
 
-- **新增**：[harness/rsi_evolution.py](../harness/rsi_evolution.py)、[scripts/run_h15_rsi_closed_loop.py](../scripts/run_h15_rsi_closed_loop.py)、[tests/test_h15_hardened_verifier_and_rsi.py](../tests/test_h15_hardened_verifier_and_rsi.py)、[docs/H15_HF_RSI_REPORT.md](H15_HF_RSI_REPORT.md)
-- **修改**：[harness/hf_constants.py](../harness/hf_constants.py)、[sim/high_fidelity.py](../sim/high_fidelity.py)、[evaluation/future_world_judge.py](../evaluation/future_world_judge.py)、[harness/hf_resilience.py](../harness/hf_resilience.py)、[harness/high_fidelity_loop.py](../harness/high_fidelity_loop.py)、[tests/test_h14_planning_assets_and_t2.py](../tests/test_h14_planning_assets_and_t2.py)
+- **新增**：[harness/rsi_evolution.py](../../harness/rsi_evolution.py)、[scripts/run_h15_rsi_closed_loop.py](../../scripts/run_h15_rsi_closed_loop.py)、[tests/test_h15_hardened_verifier_and_rsi.py](../../tests/test_h15_hardened_verifier_and_rsi.py)、[docs/H15_HF_RSI_REPORT.md](H15_HF_RSI_REPORT.md)
+- **修改**：[harness/hf_constants.py](../../harness/hf_constants.py)、[sim/high_fidelity.py](../../sim/high_fidelity.py)、[evaluation/future_world_judge.py](../../evaluation/future_world_judge.py)、[harness/hf_resilience.py](../../harness/hf_resilience.py)、[harness/high_fidelity_loop.py](../../harness/high_fidelity_loop.py)、[tests/test_h14_planning_assets_and_t2.py](../../tests/test_h14_planning_assets_and_t2.py)
 - **冻结红线**：`ewr/schema.py`、`sim/world.py`、`validators/pipeline.py` 零改动；`harness/promote.py` 保持会话前状态未触碰。
 
 ---

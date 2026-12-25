@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
@@ -241,7 +241,7 @@ def main() -> int:
     parser.add_argument("--max-cost-usd", type=float, default=2.0)
     parser.add_argument("--runs-root", type=Path, default=Path("harness_runs"))
     parser.add_argument("--cache-dir", type=Path, default=Path("response_cache/real_api"))
-    parser.add_argument("--report-out", type=Path, default=Path("docs/HARNESS_ITERATION_REPORT.md"))
+    parser.add_argument("--report-out", type=Path, default=Path("docs/reports/HARNESS_ITERATION_REPORT.md"))
     parser.add_argument("--require-human-audit", action="store_true", help="Require manual human audit sign-off on test5 promotion gates.")
     args = parser.parse_args()
 

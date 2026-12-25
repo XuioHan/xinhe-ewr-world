@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
@@ -392,7 +392,7 @@ def main() -> int:
     parser.add_argument("--ab-max-cost", type=float, default=2.00)
     parser.add_argument("--ab-max-calls", type=int, default=20)
     parser.add_argument("--ab-max-tokens", type=int, default=200_000)
-    parser.add_argument("--report-out", type=Path, default=Path("docs/REAL_API_EXPERIMENT_REPORT.md"))
+    parser.add_argument("--report-out", type=Path, default=Path("docs/reports/REAL_API_EXPERIMENT_REPORT.md"))
     args = parser.parse_args()
 
     dev_m = DatasetSplitManifest.model_validate_json(args.dev_manifest.read_text(encoding="utf-8"))
